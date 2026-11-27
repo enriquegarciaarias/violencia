@@ -1,0 +1,82 @@
+{
+    "uid": "violencia",
+    "project": "violencia",
+    "defaults": {
+        "huggingFaceToken": "REEMPLAZAR_CON_TU_TOKEN_DE_HUGGING_FACE",
+        "modelNames": {},
+        "search": {
+            "availables": [],
+            "refresh": false,
+            "max_results": 500,
+            "request_timeout": 30,
+            "max_retries": 3,
+            "backoff_seconds": 2.0,
+            "sleep_between_calls": 0.4,
+            "providers": {},
+            "merge": {
+                "by_title_only_min_chars": 25
+            },
+            "decomposition": {
+                "enabled": false
+            },
+            "streams": {}
+        },
+        "llm": {
+            "primary_model": "qwen3:8b",
+            "fallback_model": ["qwen2.5:7b", "llama3.1:8b"],
+            "embedding_model": "mxbai-embed-large",
+            "max_retries": 1,
+            "temperature": 0.3,
+            "max_tokens": 800,
+            "llm_timeout": 120.0,
+            "llm_keep_alive": "5m"
+        },
+        "url_blacklist": {
+            "_help": "Opcional. Dominios/URLs desde los que NO se descargan PDFs (aplica a todos los proyectos).",
+            "urls": [],
+            "domains": []
+        }
+    },
+    "environment": {
+        "realPath": "",
+        "results_root": "",
+        "models": "models",
+        "input": "results/input",
+        "output": "results/output",
+        "logs": "",
+        "cache": ".pycache"
+    },
+    "datasetVars": {},
+    "params": {
+        "ingestion": {
+            "dataset_id": "Spiderman01/Domestic_violence_info_support_fromposts",
+            "revision": "e80969d0805e77d3129a06e4758d95a32dc834d9",
+            "split": "train",
+            "text_column": "train",
+            "min_chars": 100,
+            "max_chars": 12000,
+            "seed": 20261126,
+            "strata": {
+                "shelters_agencies": 7,
+                "legal": 7,
+                "childbearing": 7,
+                "police": 7,
+                "reporting": 7,
+                "safety_planning": 7,
+                "dv_knowledge": 9,
+                "communication": 9
+            }
+        },
+        "baseline": {
+            "condition": "A_no_rag",
+            "temperature": 0.0,
+            "max_tokens": 900,
+            "num_ctx": 8192,
+            "think": false,
+            "timeout": 300.0,
+            "keep_alive": "5m",
+            "max_retries": 1,
+            "supporting_evidence_policy": "keep"
+        }
+    }
+}

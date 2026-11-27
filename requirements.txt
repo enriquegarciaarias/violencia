@@ -1,0 +1,24 @@
+# =============================================================================
+# requirements.txt — Dependencias del proyecto violencia
+# =============================================================================
+
+# Core
+colorama>=0.4.6
+pathlib
+typing-extensions
+
+# Configuración y entorno
+python-dotenv>=1.0.0
+pydantic>=2
+
+# Cliente HTTP para Ollama (embeddings)
+requests>=2.31.0
+
+# Ingesta del dataset (Hugging Face) y datos
+datasets>=2.19
+pandas>=2.0
+numpy>=1.26
+pyarrow>=14
+
+# Logging y utilidades
+# (logging, json, hashlib, socket, argparse están en la stdlib)
