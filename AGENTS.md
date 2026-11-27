@@ -30,8 +30,9 @@ sobre el patrón común heredado de **PSRI** y **SLIP**. Proporciona:
 - Condición A (`sources/baseline/`, proceso `BASELINE`): prompt sin RAG,
   generación con Ollama/Qwen3, validación JSON con Pydantic y auditoría de
   `supporting_evidence`.
-- **Estado (2026-11-26):** `INGEST` y `BASELINE` (condición A) ejecutados;
-  `CORPUS`, `INDEX`, `RAG` (condición B) y `EVAL` pendientes.
+- **Estado (2026-11-27):** `INGEST`, `BASELINE` (condición A) y manifiesto RAG
+  v1.1 generado y validado; `CORPUS`, `INDEX`, `RAG` (condición B) y `EVAL`
+  pendientes.
 - Configuración global en `config.json` (gitignorado; crear desde
   `config_example.json`) con opción de merge profundo de configuración por
   subject (`results/input/{subject}/config.json`).
@@ -75,11 +76,14 @@ violencia/
 │   │   ├── hf_dataset.py        # descarga, parseo y QC del dataset
 │   │   ├── sampler.py           # muestreo estratificado reproducible
 │   │   └── ingest.py            # proceso INGEST (download/parse/sample)
-│   └── baseline/
+│   ├── baseline/
+│   │   ├── __init__.py
+│   │   ├── prompt.py            # prompt y bloque documental opcional (B)
+│   │   ├── schemas.py           # GuidanceResponse (Pydantic)
+│   │   └── baseline.py          # proceso BASELINE (condición A)
+│   └── rag/
 │       ├── __init__.py
-│       ├── prompt.py            # prompt y bloque documental opcional (B)
-│       ├── schemas.py           # GuidanceResponse (Pydantic)
-│       └── baseline.py          # proceso BASELINE (condición A)
+│       └── build_manifest.py    # construye y valida el manifiesto RAG v1.1
 ├── results/
 │   ├── input/{subject}/         # Entrada por investigación
 │   │   ├── config.json          # Config específica del subject (merge profundo sobre la global)
@@ -250,7 +254,9 @@ sincronizada.
 - **Invariancia del prompt:** A y B comparten `SYSTEM_PROMPT` y `SCHEMA_BLOCK`;
   B solo inserta `INSTITUTIONAL_HEADER` + fragmentos antes del esquema. El
   bloque B permite una medida general claramente marcada si los documentos no
-  respaldan una recomendación. Verificado por tests.
+  respaldan una recomendación y exige indicar el ámbito territorial, sin
+  presentar recursos autonómicos o locales como nacionales. Verificado por
+  tests.
 - En A no hay documentos: `supporting_evidence` debe ser `[]`. Si el modelo lo
   rellena, se marca `evidence_policy_violation` y se conserva el original
   (`keep`, por defecto); con `clear` se vacía solo la respuesta normalizada.
@@ -260,6 +266,16 @@ sincronizada.
 - Copia de archivo en
   `results/output/default/BASELINE/frozen/A_no_rag_v2_20261126/` con
   `SHA256SUMS`; no editar.
+- **Manifiesto RAG v1.1 (2026-11-27):** 44 fuentes únicas en
+  `results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json` (no
+  sobrescribe la v1.0). Separa `acquisition_status` de `content_status`,
+  normaliza etiquetas y ámbito territorial, corrige URLs y añade `IG-008` a
+  `IG-013`, `ECON-003`/`ECON-004` y la página de asociaciones. El constructor y
+  validador es `sources/rag/build_manifest.py`; la validación cubre IDs,
+  etiquetas, grupos, dominios, alias y cobertura. Quedan huecos explícitos:
+  `HOUS-002` (directorio de centros) y `HEALTH-002` (documento hijo de salud
+  sexual en Madrid); 31 fuentes con `needs_content_review` y 2 históricas
+  requieren revisión de contenido antes de indexar.
 
 ---
 
@@ -277,7 +293,7 @@ sincronizada.
   concretos no verificados. Corrigió los casos problemáticos del prompt v1.
 - Idempotencia verificada: `prepare`/`generate` reutilizan artefactos;
   `--limit` permite pruebas de humo; el manifiesto guarda hashes y fingerprints.
-- 19 tests correctos y copia de archivo con `SHA256SUMS`.
+- 20 tests correctos y copia de archivo con `SHA256SUMS`.
 
 ### Qué falló o requirió corrección
 
@@ -322,7 +338,7 @@ sincronizada.
   `qwen2.5:7b`, `llama3.1:8b`, `mxbai-embed-large`; RTX 4060 Ti 8 GB.
 - Comandos:
   - `source .venv/bin/activate`
-  - `.venv/bin/python -m pytest -q` → 19 passed
+  - `.venv/bin/python -m pytest -q` → 20 passed
   - `python main.py --proc BASELINE --subject default --step generate` →
     reutiliza las 60
   - `--force` solo si se quiere sustituir la condición A viva; la copia
@@ -334,9 +350,11 @@ sincronizada.
 1. Evaluar la condición A (rúbrica: pertinencia, ayuda, seguridad,
    fundamentación, trazabilidad y errores).
 2. Cerrar la validación ética y de procedencia del dataset con UNED.
-3. Implementar `CORPUS` (documentos institucionales españoles con metadatos).
-4. Implementar `INDEX` (embeddings + FAISS).
-5. Implementar `RAG` (condición B) reutilizando el prompt de A + bloque
+3. Manifiesto v1.1 de fuentes RAG generado y validado; quedan huecos explícitos
+   y la revisión de contenido de las fuentes (ver `docs/rag_sources_review.md`).
+4. Implementar `CORPUS` (documentos institucionales españoles con metadatos).
+5. Implementar `INDEX` (embeddings multilingües + FAISS).
+6. Implementar `RAG` (condición B) reutilizando el prompt de A + bloque
    documental.
-6. Implementar `EVAL` (rúbrica, métricas y análisis pareado A/B).
-7. Ampliar tests y documentación de los nuevos procesos.
+7. Implementar `EVAL` (rúbrica, métricas y análisis pareado A/B).
+8. Ampliar tests y documentación de los nuevos procesos.

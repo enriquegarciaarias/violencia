@@ -1,11 +1,47 @@
 # Changelog — violencia
 
+## [0.3.2] — 2026-11-27
+
+### Añadido
+
+- `sources/rag/__init__.py` y `sources/rag/build_manifest.py`: constructor y
+  validador del manifiesto RAG v1.1. Comprueba IDs únicos, etiquetas nativas,
+  grupos, URLs `https` en dominios institucionales, alias canónicos,
+  referencias cruzadas, fechas y cobertura.
+- `results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json`: 44 fuentes
+  únicas, sin sobrescribir la v1.0.
+
+### Cambiado
+
+- Manifiesto normalizado: `acquisition_status` separado de `content_status`;
+  `index_policy`, `corpus_tier`, `canonical_source_id`, `review_required_before_ingest`,
+  ámbito territorial (`autonomous_communities`, `province`, `municipality`,
+  `territory_notes`) y `document_selector`.
+- URLs corregidas y promovidas para `IG-001` a `IG-004`, `IG-007`, `JUST-002`,
+  `POL-002` y `HOUS-001`; tres páginas específicas de SEPE para `ECON-002` a
+  `ECON-004`.
+- Nuevas fuentes `IG-008` a `IG-013` (DGVG); `NETWORK-001` pasa a la página de
+  asociaciones y se marca como corpus complementario de tercer sector.
+- Etiquetas normalizadas (`Reporting`, `Healthcare information`); las 14
+  etiquetas y los 9 grupos tienen al menos una fuente.
+
+### Estado
+
+- 20 tests correctos (7 INGEST + 13 BASELINE).
+- Quedan huecos explícitos: `HOUS-002` (directorio de centros) y `HEALTH-002`
+  (documento hijo de salud sexual en Madrid); 31 fuentes con
+  `needs_content_review` y 2 históricas requieren revisión de contenido antes
+  de indexar.
+- Siguiente: `CORPUS`.
+
 ## [0.3.1] — 2026-11-27
 
 ### Añadido
 
 - Tests de invariancia A/B: `SYSTEM_PROMPT` y `SCHEMA_BLOCK` idénticos; B solo
   inserta `INSTITUTIONAL_HEADER` + fragmentos antes del esquema.
+- `docs/rag_sources_review.md`: revisión de la sección «Fuentes de RAG», del
+  manifiesto maestro y plan de acción para `CORPUS`.
 
 ### Cambiado
 
@@ -13,10 +49,12 @@
   recomendación concreta, el modelo puede ofrecer una medida general
   claramente marcada como general y no documental. Así B no pierde la
   obligación de ayudar.
+- `INSTITUTIONAL_HEADER` exige indicar el ámbito territorial y no presentar
+  recursos autonómicos o locales como nacionales.
 
 ### Estado
 
-- 19 tests correctos (7 INGEST + 12 BASELINE).
+- 20 tests correctos (7 INGEST + 13 BASELINE).
 - La condición A ejecutada no cambia: el bloque B no se usa en A.
 
 ## [0.3.0] — 2026-11-26

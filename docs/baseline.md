@@ -95,7 +95,15 @@ fuente. El bloque termina así:
 If the documents do not support a specific recommendation, do not attribute one
 to them; you may still offer a general help measure, clearly marked as general
 and not based on the documents.
+Do not present regional or local resources as available nationwide; state their
+territorial scope. If the user's location is unknown, do not assume a specific
+region.
 ```
+
+La última instrucción es importante porque el corpus incluye fuentes
+autonómicas (especialmente de Madrid) y los posts no tienen procedencia
+geográfica documentada. B debe indicar el ámbito territorial y no generalizar un
+recurso autonómico a toda España.
 
 **Invariante metodológica:** A y B comparten exactamente `SYSTEM_PROMPT` y
 `SCHEMA_BLOCK`; B solo inserta `INSTITUTIONAL_HEADER` + los fragmentos antes

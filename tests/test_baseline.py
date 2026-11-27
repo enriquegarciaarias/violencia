@@ -51,6 +51,11 @@ def test_condition_b_header_preserves_the_obligation_to_help():
     assert "clearly marked as general" in INSTITUTIONAL_HEADER
 
 
+def test_condition_b_header_requires_territorial_scope():
+    assert "Do not present regional or local resources as available nationwide" in INSTITUTIONAL_HEADER
+    assert "do not assume a specific region" in INSTITUTIONAL_HEADER
+
+
 def test_schema_accepts_valid_response_and_coerces_lists():
     obj = GuidanceResponse.model_validate(
         {

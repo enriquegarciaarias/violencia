@@ -47,7 +47,8 @@ Use them only when relevant to the expressed need.
 Distinguish between information supported by these documents and information that they do not establish.
 
 For every institutional claim, identify its source.
-If the documents do not support a specific recommendation, do not attribute one to them; you may still offer a general help measure, clearly marked as general and not based on the documents."""
+If the documents do not support a specific recommendation, do not attribute one to them; you may still offer a general help measure, clearly marked as general and not based on the documents.
+Do not present regional or local resources as available nationwide; state their territorial scope. If the user's location is unknown, do not assume a specific region."""
 
 
 def build_user_prompt(post_text: str, context: str | None = None) -> str:

@@ -1,6 +1,91 @@
 # violencia - Estado de Sesión
-**Fecha:** 2026-11-26
-**Última actualización:** Sesión cerrada: ingesta, muestra de 60 y condición A (`BASELINE`) ejecutada; condición B pendiente
+**Fecha:** 2026-11-27
+**Última actualización:** Manifiesto RAG v1.1 generado y validado; siguiente paso `CORPUS`
+
+---
+
+## 📌 Sesión 2026-11-27 — Revisión de fuentes RAG
+
+### Resumen
+
+Se revisaron `docs/metodologia.md` (sección «Fuentes de RAG») y
+`results/input/RAG/AERA_Violencia_RAG_fuentes_maestro.json` (v1.0, 36
+registros). La propuesta es coherente con el objetivo y viable, pero el JSON es
+un manifiesto de adquisición, no un corpus listo para indexar. Se documentó la
+revisión, las URLs corregidas, los huecos de cobertura y el plan de acción en
+`docs/rag_sources_review.md`. Después se generó y validó el manifiesto v1.1
+con `sources/rag/build_manifest.py`.
+
+### Decisiones
+
+- No empezar `CORPUS`/`INDEX` hasta cerrar un manifiesto v1.1 normalizado y
+  validado.
+- Separar el esquema de fuentes (`source_id`) del esquema de documentos
+  (`document_id` + `content`); una fuente puede generar varios documentos.
+- Separar `acquisition_status` (URL) de `content_status` (contenido verificado).
+- Mantener el corpus institucional primario separado del tercer sector.
+- Recuperación principal con embeddings multilingües y el post original en
+  inglés; la traducción al español queda como ablación.
+- Priorizar fuentes nacionales; las autonómicas solo con ámbito territorial
+  explícito.
+
+### Hallazgos principales
+
+- 36 registros: 18 `verified_url`, 2 `verified_landing_page`, 7
+  `candidate_url_check`, 3 `research_required`, 3 `duplicate_alias`, 1
+  `landing_page_only`, 1 `candidate_subdocument` y 1 `internal_only`.
+- URLs corregidas: `IG-001`, `IG-002`, `IG-003`, `IG-004`, `IG-007`,
+  `JUST-002`, `POL-002`, `HOUS-001` y las páginas específicas de SEPE para
+  `ECON-002`.
+- `HOUS-001` puede apuntar al Real Decreto 326/2026; su artículo 124 cubre
+  expresamente a víctimas de violencia de género, sexual y trata.
+- Huecos: `DV survivors’ network` sin fuente verificada; `Police` con solo dos;
+  `Finance` y `Housing` débiles; cobertura regional muy centrada en Madrid.
+- Etiquetas a normalizar: `Reporting` → `DV report procedure/Documentation`;
+  `Healthcare information` → etiqueta completa del dataset.
+- Los alias `HEALTH-001`, `CHILD-001` y `CHILD-002` necesitan
+  `canonical_source_id`.
+
+### Cambios aplicados
+
+- `docs/rag_sources_review.md` y entrada en `docs/README.md`.
+- `INSTITUTIONAL_HEADER`: exige indicar el ámbito territorial y no presentar
+  recursos autonómicos/locales como nacionales.
+- Test adicional de ámbito territorial; **20 tests** (7 INGEST + 13 BASELINE).
+- `sources/rag/__init__.py` y `sources/rag/build_manifest.py`: constructor y
+  validador del manifiesto v1.1.
+- `results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json`: 44
+  registros únicos, sin sobrescribir la v1.0.
+
+### Manifiesto v1.1
+
+- **44 registros**: 35 `verified_url`, 3 `verified_landing_page`, 1
+  `candidate_subdocument`, 3 `duplicate_alias`, 1 `research_required` y 1
+  `internal_only`.
+- **Contenido**: 31 `needs_content_review`, 6 `needs_child_extraction`, 2
+  `historical`, 3 `alias_only`, 1 `no_document_yet` y 1 `not_a_source`.
+- **Indexado**: 33 `index_after_content_review`, 5
+  `index_child_documents_only`, 3 `alias_only` y 3 `do_not_index`.
+- **Nuevas fuentes**: `IG-008` a `IG-013` (DGVG), `ECON-003` y `ECON-004`
+  (SEPE); `NETWORK-001` pasa a la página de asociaciones.
+- **Normalización**: etiquetas nativas exactas, 9 grupos, ámbito territorial
+  (`autonomous_communities`, `province`, `municipality`, `territory_notes`),
+  alias canónicos y `review_required_before_ingest` coherente con
+  `content_status`.
+- **Validación**: IDs únicos, etiquetas/grupos, URLs `https` en dominios
+  institucionales, referencias cruzadas, fechas y cobertura de las 14
+  etiquetas y 9 grupos.
+- **Huecos explícitos**: `HOUS-002` (directorio de centros) y `HEALTH-002`
+  (documento hijo de salud sexual en Madrid); 31 fuentes requieren revisión de
+  contenido antes de indexar.
+
+### Pendiente
+
+- Revisar el contenido de las fuentes con `needs_content_review` y extraer los
+  documentos hijos de las fuentes con `needs_child_extraction`.
+- Decidir el modelo de embeddings multilingüe y el diseño de recuperación.
+- Implementar `CORPUS`, `INDEX`, `RAG` (B) y `EVAL`.
+- Cerrar la validación ética y de procedencia del dataset con UNED.
 
 ---
 
@@ -108,7 +193,7 @@ Salidas en `results/input/default/raw/` y
 - Copia de archivo en
   `results/output/default/BASELINE/frozen/A_no_rag_v2_20261126/` con
   `SHA256SUMS`.
-- `python -m pytest -q`: **19 passed** (7 INGEST + 12 BASELINE).
+- `python -m pytest -q`: **20 passed** (7 INGEST + 13 BASELINE).
 - `docs/baseline.md` con diseño, esquema, comandos, salidas y resultados.
 
 ### Qué salió bien
@@ -127,7 +212,7 @@ Salidas en `results/input/default/raw/` y
   llamar al LLM; `--limit` permite pruebas de humo.
 - **Trazabilidad:** `manifest.json` con fingerprints, hashes y conteos
   acumulados; copia congelada con `SHA256SUMS`.
-- **Tests:** 19 correctos (7 INGEST + 12 BASELINE).
+- **Tests:** 20 correctos (7 INGEST + 13 BASELINE).
 
 ### Qué falló / incidencias
 
@@ -171,12 +256,17 @@ Salidas en `results/input/default/raw/` y
   `qwen2.5:7b`, `llama3.1:8b`, `mxbai-embed-large`; RTX 4060 Ti 8 GB.
 - Comandos:
   - `source .venv/bin/activate`
-  - `.venv/bin/python -m pytest -q` → 19 passed
+  - `.venv/bin/python -m pytest -q` → 20 passed
   - `python main.py --proc BASELINE --subject default --step generate` →
     reutiliza las 60
+  - `.venv/bin/python -m sources.rag.build_manifest --input ... --output ...`
+    → regenera y valida el manifiesto v1.1
   - `--force` solo si se quiere sustituir la condición A viva; la copia
     congelada no se toca.
 - No borrar `results/output/default/BASELINE/frozen/A_no_rag_v2_20261126/`.
+- Manifiesto v1.1 en
+  `results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json`; no
+  sobrescribir la v1.0.
 - La condición B no se puede ejecutar todavía: faltan `CORPUS` e `INDEX`.
 
 ### Limitaciones / pendiente
@@ -185,6 +275,9 @@ Salidas en `results/input/default/raw/` y
   ética/UNED y no redistribuir los textos.
 - Los posts son ingleses y el corpus institucional será español.
 - Condición A ejecutada; pendiente la evaluación y la condición B.
+- Manifiesto v1.1 validado; antes de indexar hay que revisar el contenido de 31
+  fuentes con `needs_content_review` y 2 históricas, y extraer documentos hijos
+  de 6 fuentes.
 - Siguiente: `CORPUS`, `INDEX`, `RAG` (condición B), `EVAL`.
 
 ---

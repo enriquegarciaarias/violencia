@@ -438,33 +438,45 @@ También evitaría imponer una correspondencia uno a uno entre documentos y cate
 
 # **6. Una cuestión experimental que considero especialmente importante**
 
-Hay un aspecto que merece atención antes de continuar con la construcción del corpus.
+Estamos midiendo la capacidad del LLM para generar orientaciones pertinentes
 
-Tu dataset está en inglés y el corpus institucional que estamos construyendo está en español. Además, el dataset no documenta suficientemente su procedencia ni el contexto geográfico de los mensajes. Por tanto, no debemos dar por demostrado que todos los casos corresponden a Estados Unidos, aunque sea una hipótesis razonable que debe comprobarse.&#x20;
-
-
-
-
-Esto plantea un problema interesante:
-
-**¿Estamos midiendo la capacidad del LLM para generar orientaciones pertinentes o su capacidad para adaptar necesidades expresadas en un contexto sociocultural a un sistema institucional diferente?**
-
-Son dos cuestiones distintas.
-
-Mi recomendación es mantener explícitamente la distinción:
-
-- Las publicaciones originales constituyen los casos de entrada.
-- Las necesidades informativas identificadas constituyen la estructura de clasificación.
-- La información institucional española constituye la evidencia para generar orientaciones.
-
-No debemos presentar las respuestas como si los recursos españoles fueran necesariamente los que corresponden al contexto original de las publicaciones.
-
-Para la recuperación utilizaría embeddings multilingües y probaría dos estrategias:
-
-1. Recuperación directa del texto inglés frente a documentos españoles.
-2. Traducción del mensaje al español antes de recuperar documentos.
+El corpus orif¡ginal es en inglés por lo que  debemos Traducción del mensaje al español antes de recuperar documentos.
 
 Compararía Recall\@k y nDCG\@k en un conjunto de consultas anotadas para comprobar si la traducción mejora la recuperación. Mantendría el texto original como entrada del LLM para no alterar la situación descrita.
+
+# El json manifiesto principal de configuración e ingesta
+El json esta en results/input/RAG/AERA_Violencia_RAG_fuentes_maestro.json
+
+Qué contiene el inventario
+He organizado los 36 registros en estos ámbitos:
+Ámbito	Contenido
+Igualdad	016, ATENPRO, derechos, acreditación y DERA
+Legislación	LO 1/2004, Estatuto de la Víctima, LOPIVI
+Justicia	Asistencia jurídica y oficinas de víctimas
+Policía	UFAM, denuncia, EMUME y VIOGEN
+Sanidad	Protocolos de violencia de género, sexual y menores
+Madrid	Atención integral, 012, recursos jurídicos y sanitarios
+Economía	Ayudas y prestaciones
+Vivienda	Acogida y soluciones habitacionales
+Apoyo social	Redes y entidades de acompañamiento
+
+He incorporado también:
+- Las 14 etiquetas originales del dataset.
+- Los ocho grupos experimentales.
+- Los dominios temáticos de cada fuente.
+- El alcance territorial.
+- Los campos concretos que interesa extraer.
+- El formato esperado (HTML, PDF, CSV, XML...).
+- La estrategia de extracción.
+- La prioridad de adquisición.
+- La frecuencia recomendada de actualización.
+
+Una precaución importante
+He distinguido tres situaciones:
+- verified_url: URL oficial localizada y contrastada.
+- verified_landing_page: página oficial localizada, pero que necesita extracción y comprobación de sus documentos asociados.
+- candidate_url_check / research_required: fuente candidata cuya URL concreta o contenido debe verificarse antes de incorporarla.
+
 
 # **7. Mi recomendación final para el diseño del experimento**
 
@@ -515,7 +527,6 @@ Y una última cuestión: no utilizaría la frecuencia de categorías del dataset
 
 **Mi conclusión:** la nueva taxonomía no exige cambiar la arquitectura del RAG, pero sí ampliar sustancialmente su corpus documental, especialmente en tres ámbitos que antes estaban infrarrepresentados: económico, residencial y sanitario. Esto hace que el estudio sea más completo y, sobre todo, más fiel a las necesidades que realmente aparecen en tu dataset.
 
-El siguiente artefacto que prepararía es un **CSV maestro de fuentes para el RAG**, con aproximadamente 30-40 documentos o conjuntos documentales candidatos, URLs oficiales, categorías nativas, grupo experimental, campos que extraer, formato, alcance territorial y método de adquisición. Sería directamente utilizable como manifiesto de ingesta de tu pipeline Python.
 
 # Evaluación Experimenal
 
