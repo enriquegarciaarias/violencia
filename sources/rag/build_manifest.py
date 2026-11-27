@@ -209,6 +209,9 @@ DEFAULT_SELECTORS: dict[str, str] = {
     "BOE-002": "one document per article; retain article number and heading",
     "BOE-003": "one document per article; retain article number and heading",
     "BOE-004": "articles on eligibility, amount and application procedure",
+    "BOE-005": "one document per article; retain article number and heading",
+    "BOE-006": "articles on eligibility, aid types and application procedure",
+    "BOE-007": "articles on functions, composition and operation",
     "JUST-001": "one record per office in the directory",
     "JUST-002": "main content; eligibility and application route",
     "POL-001": "PDF; chunk by heading",
@@ -854,6 +857,142 @@ NEW_IG_RECORDS = [
     ),
 ]
 
+NEW_BOE_RECORDS = [
+    new_record(
+        source_id="BOE-005",
+        title=(
+            "Ley Orgánica 10/2022, de 6 de septiembre, de garantía integral de la "
+            "libertad sexual (texto consolidado)"
+        ),
+        issuer="Boletín Oficial del Estado",
+        source_type="legislation",
+        source_url="https://www.boe.es/eli/es/lo/2022/09/06/10/con",
+        format_expected=["HTML", "XML", "PDF"],
+        native_categories=[
+            "Legal",
+            "DV knowledge",
+            "Safety planning",
+            "Healthcare information (counselling, psychiatrist, doctor etc.)",
+        ],
+        category_group=["legal", "dv_knowledge", "safety_planning", "other"],
+        support_domain=[
+            "sexual_violence",
+            "legal_framework",
+            "rights",
+            "protection_measures",
+        ],
+        extract_fields=[
+            "article_number",
+            "article_heading",
+            "article_text",
+            "effective_date",
+            "cross_references",
+        ],
+        ingestion_method=(
+            "BOE consolidated XML/HTML; chunk by article; preserve article numbers "
+            "and cross-references"
+        ),
+        document_selector=DEFAULT_SELECTORS["BOE-005"],
+        priority="P0",
+        verification_note=(
+            "URL oficial del BOE verificada el 2026-11-27; usar el texto consolidado "
+            "y revisar la vigencia antes de indexar."
+        ),
+        refresh_policy="weekly automated check for BOE changes",
+        rag_use=(
+            "Marco legal de la violencia sexual; citar artículo y advertir de que la "
+            "aplicación depende de los hechos y de la vigencia."
+        ),
+        legal_reference="Ley Orgánica 10/2022",
+        document_version="texto consolidado",
+    ),
+    new_record(
+        source_id="BOE-006",
+        title=(
+            "Real Decreto 738/1997, de 23 de mayo, por el que se aprueba el "
+            "Reglamento de ayudas a las víctimas de delitos violentos y contra la "
+            "libertad sexual (texto consolidado)"
+        ),
+        issuer="Boletín Oficial del Estado",
+        source_type="legislation",
+        source_url="https://www.boe.es/eli/es/rd/1997/05/23/738/con",
+        format_expected=["HTML", "XML", "PDF"],
+        native_categories=["Legal", "Finance"],
+        category_group=["legal", "other"],
+        support_domain=[
+            "financial_assistance",
+            "victim_compensation",
+            "eligibility",
+            "application",
+        ],
+        extract_fields=[
+            "eligibility",
+            "covered_victims",
+            "aid_types",
+            "amount_rules",
+            "application_procedure",
+            "competent_authority",
+            "effective_date",
+        ],
+        ingestion_method=(
+            "BOE consolidated XML/HTML; chunk by article; preserve eligibility, "
+            "aid types and application conditions"
+        ),
+        document_selector=DEFAULT_SELECTORS["BOE-006"],
+        priority="P1",
+        verification_note=(
+            "URL oficial del BOE verificada el 2026-11-27; comprobar el texto "
+            "consolidado y las modificaciones antes de indexar."
+        ),
+        refresh_policy="monthly and after legal changes",
+        rag_use=(
+            "Explicar el régimen de ayudas; no fijar cuantías sin comprobar la "
+            "normativa vigente y la autoridad competente."
+        ),
+        legal_reference="Real Decreto 738/1997",
+        document_version="texto consolidado",
+    ),
+    new_record(
+        source_id="BOE-007",
+        title=(
+            "Real Decreto 752/2022, de 13 de septiembre, por el que se establecen "
+            "las funciones, el régimen de funcionamiento y la composición del "
+            "Observatorio Estatal de Violencia sobre la Mujer"
+        ),
+        issuer="Boletín Oficial del Estado",
+        source_type="legislation",
+        source_url="https://www.boe.es/eli/es/rd/2022/09/13/752/con",
+        format_expected=["HTML", "XML", "PDF"],
+        native_categories=["Legal", "DV knowledge"],
+        category_group=["legal", "dv_knowledge"],
+        support_domain=["institutional_coordination", "observatory", "governance"],
+        extract_fields=[
+            "functions",
+            "composition",
+            "operation",
+            "coordination",
+            "effective_date",
+        ],
+        ingestion_method=(
+            "BOE consolidated XML/HTML; chunk by article; preserve functions and "
+            "composition"
+        ),
+        document_selector=DEFAULT_SELECTORS["BOE-007"],
+        priority="P2",
+        verification_note=(
+            "URL oficial del BOE verificada el 2026-11-27; revisar el texto "
+            "consolidado antes de indexar."
+        ),
+        refresh_policy="annual",
+        rag_use=(
+            "Contexto institucional sobre el Observatorio Estatal; no es una guía "
+            "de atención directa a víctimas."
+        ),
+        legal_reference="Real Decreto 752/2022",
+        document_version="texto consolidado",
+    ),
+]
+
 REPLACEMENTS = {
     "ECON-002": new_record(
         source_id="ECON-002",
@@ -987,12 +1126,18 @@ def build_manifest(input_path: Path) -> dict[str, Any]:
 
         records.append(build_record(source, OVERRIDES.get(source_id)))
 
+        if source_id == "BOE-004":
+            records.extend(NEW_BOE_RECORDS)
         if source_id == "IG-007":
             records.extend(NEW_IG_RECORDS)
 
     # Salvaguarda: si el orden de entrada cambiara, añadir las nuevas que falten.
     existing = {record["source_id"] for record in records}
-    for record in NEW_IG_RECORDS + [REPLACEMENTS["ECON-003"], REPLACEMENTS["ECON-004"]]:
+    for record in (
+        NEW_BOE_RECORDS
+        + NEW_IG_RECORDS
+        + [REPLACEMENTS["ECON-003"], REPLACEMENTS["ECON-004"]]
+    ):
         if record["source_id"] not in existing:
             records.append(record)
 

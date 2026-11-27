@@ -1,5 +1,38 @@
 # Changelog — violencia
 
+## [0.4.0] — 2026-11-27
+
+### Añadido
+
+- `sources/corpus/`: proceso `CORPUS` con pasos `fetch`, `extract`, `queue` y
+  `review`; descarga HTTP con reintentos, extracción HTML/PDF y cola de
+  revisión.
+- `sources/corpus/extract.py`: extracción de contenido principal con
+  `trafilatura`, detección de contenedores (`#contenido`, `<main>`, etc.),
+  fallback al parser estándar y extracción PDF con `pymupdf`/`pdftotext`.
+- `sources/corpus/fetch.py`: descarga con límite de tamaño, control de tipo de
+  contenido, hashing y escritura atómica.
+- `docs/corpus.md` y `tests/test_corpus.py` (11 tests nuevos).
+- `tests/test_rag_manifest.py`: comprueba las fuentes legales `BOE-005`,
+  `BOE-006` y `BOE-007` añadidas al manifiesto v1.1.
+- `config.json` / `config_example.json`: bloque `params.corpus`.
+- `requirements.txt`: `trafilatura>=2.0` y `pymupdf>=1.24`.
+- Manifiesto v1.1 ampliado a **47 fuentes**: `BOE-005` (LO 10/2022, P0),
+  `BOE-006` (RD 738/1997, P1) y `BOE-007` (RD 752/2022, P2), todas con URL
+  oficial del BOE y contenido pendiente de revisión.
+
+### Cambiado
+
+- `main.py`: registrado `CORPUS`.
+- El manifiesto v1.1 se usa como entrada; no se sobrescribe.
+- `CORPUS` MVP P0 ejecutado: 13/13 fuentes descargadas, 13 documentos, 0
+  fallos, 3 documentos verificados (`BOE-001`, `BOE-002`, `CM-001`) y 10
+  pendientes en `review_queue.jsonl`. Solo `BOE-001` y `BOE-002` son
+  indexables; `CM-001` es directorio.
+- `review_decisions.jsonl` con los 13 `document_id`, sus
+  `source_url`/`final_url`/`raw_file` y 3 decisiones `verified`, 5
+  `needs_content_review` y 5 `needs_child_extraction`.
+
 ## [0.3.2] — 2026-11-27
 
 ### Añadido
@@ -9,7 +42,8 @@
   grupos, URLs `https` en dominios institucionales, alias canónicos,
   referencias cruzadas, fechas y cobertura.
 - `results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json`: 44 fuentes
-  únicas, sin sobrescribir la v1.0.
+  únicas en esta versión inicial, sin sobrescribir la v1.0; ampliada a 47 en
+  0.4.0.
 
 ### Cambiado
 
@@ -24,14 +58,18 @@
   asociaciones y se marca como corpus complementario de tercer sector.
 - Etiquetas normalizadas (`Reporting`, `Healthcare information`); las 14
   etiquetas y los 9 grupos tienen al menos una fuente.
+- `docs/metodologia.md`: corregidos el enlace EMUME, la imagen de X, la frase
+  de recuperación multilingüe, las etiquetas exactas del dataset y los
+  artefactos de copia (`BOE+1`, `Observatorio de Salud de las Mujeres+1`,
+  `favicons`, `utm_source`).
 
 ### Estado
 
 - 20 tests correctos (7 INGEST + 13 BASELINE).
 - Quedan huecos explícitos: `HOUS-002` (directorio de centros) y `HEALTH-002`
   (documento hijo de salud sexual en Madrid); 31 fuentes con
-  `needs_content_review` y 2 históricas requieren revisión de contenido antes
-  de indexar.
+  `needs_content_review` en esa versión y 2 históricas requieren revisión de
+  contenido antes de indexar.
 - Siguiente: `CORPUS`.
 
 ## [0.3.1] — 2026-11-27

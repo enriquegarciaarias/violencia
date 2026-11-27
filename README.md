@@ -1,7 +1,7 @@
 # violencia
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Ingest%20%2B%20Baseline-brightgreen)
+![Status](https://img.shields.io/badge/Status-Ingest%20%2B%20Baseline%20%2B%20Corpus-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 Esqueleto base del proyecto **violencia**, construido sobre el patrón común
@@ -29,6 +29,9 @@ proyecto del grupo. Incluye:
 - `sources/baseline/` — proceso `BASELINE` (condición A): prompt sin RAG,
   generación con Ollama/Qwen3, validación JSON y auditoría de
   `supporting_evidence`.
+- `sources/corpus/` — proceso `CORPUS`: descarga de fuentes RAG, extracción de
+  texto, detección de páginas padre y cola de revisión (`documents.jsonl`,
+  `review_queue.jsonl`).
 - `config.json` (gitignorado) — configuración global con rutas, tokens y
   ajustes de LLM (crear a partir de `config_example.json`).
 - `results/input/{subject}/` — entrada por asunto de investigación.
@@ -119,6 +122,25 @@ En ambas condiciones el LLM debe ofrecer ayuda (orientación y al menos una
 medida); la diferencia es que B podrá fundamentarla en documentación
 institucional y A no.
 
+### 6. Corpus RAG — fuentes institucionales
+
+```sh
+# Ver la selección P0 sin ejecutar
+python main.py --proc CORPUS --subject default --dry-run
+
+# Descargar, extraer y generar la cola de revisión
+python main.py --proc CORPUS --subject default
+
+# Reanudar desde un paso
+python main.py --proc CORPUS --subject default --step extract
+```
+
+Salidas en `results/output/{subject}/CORPUS/`: `sources.jsonl`,
+`fetch.jsonl`, `documents.jsonl`, `review_queue.jsonl`,
+`review_decisions.jsonl`, `failed.jsonl` y `manifest.json`. El proceso no
+indexa: deja documentos revisables y una cola manual. Detalle en
+[docs/corpus.md](docs/corpus.md).
+
 ---
 
 ## 📁 Estructura de directorios
@@ -137,7 +159,8 @@ violencia/
 ├── docs/                        # Documentación
 │   ├── README.md
 │   ├── dataset.md
-│   └── baseline.md
+│   ├── baseline.md
+│   └── corpus.md
 ├── sources/                     # Todos los módulos del proyecto
 │   ├── __init__.py
 │   ├── common/
@@ -155,11 +178,16 @@ violencia/
 │   │   ├── hf_dataset.py        # descarga, parseo y QC
 │   │   ├── sampler.py           # muestreo estratificado
 │   │   └── ingest.py            # proceso INGEST
-│   └── baseline/
+│   ├── baseline/
+│   │   ├── __init__.py
+│   │   ├── prompt.py            # prompt y bloque documental opcional
+│   │   ├── schemas.py           # GuidanceResponse (Pydantic)
+│   │   └── baseline.py          # proceso BASELINE (condición A)
+│   └── corpus/
 │       ├── __init__.py
-│       ├── prompt.py            # prompt y bloque documental opcional
-│       ├── schemas.py           # GuidanceResponse (Pydantic)
-│       └── baseline.py          # proceso BASELINE (condición A)
+│       ├── fetch.py             # descarga HTTP + reintentos
+│       ├── extract.py           # extracción HTML/PDF
+│       └── corpus.py            # proceso CORPUS
 ├── results/
 │   ├── input/{subject}/         # Entrada por investigación
 │   │   ├── config.json          # Config específica del subject (merge profundo)

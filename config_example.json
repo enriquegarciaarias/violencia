@@ -77,6 +77,33 @@
             "keep_alive": "5m",
             "max_retries": 1,
             "supporting_evidence_policy": "keep"
+        },
+        "corpus": {
+            "manifest_dir": "RAG",
+            "manifest_name": "AERA_Violencia_RAG_fuentes_maestro_v1.1.json",
+            "manifest_path": null,
+            "source_ids": [],
+            "select_priorities": [
+                "P0"
+            ],
+            "select_content_statuses": [
+                "needs_content_review"
+            ],
+            "select_index_policies": [
+                "index_after_content_review"
+            ],
+            "select_corpus_tiers": [
+                "institutional_primary"
+            ],
+            "limit": null,
+            "timeout": 30.0,
+            "max_retries": 2,
+            "backoff_seconds": 2.0,
+            "sleep_between_calls": 0.5,
+            "max_bytes": 20000000,
+            "min_content_chars": 500,
+            "user_agent": "violencia-corpus/0.1 (research; corpus extraction)",
+            "review_decisions": "review_decisions.jsonl"
         }
     }
 }

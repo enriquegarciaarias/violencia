@@ -11,6 +11,7 @@ Este directorio contiene la documentación del proyecto.
 - [pipeline.md](pipeline.md) — plan técnico original del experimento.
 - [dataset.md](dataset.md) — dataset de ingesta, QC y limitaciones.
 - [baseline.md](baseline.md) — condición A (LLM sin RAG): prompt y ejecución.
+- [corpus.md](corpus.md) — proceso `CORPUS`: descarga, extracción y revisión.
 - [rag_sources_review.md](rag_sources_review.md) — revisión de fuentes RAG y manifiesto v1.1 validado.
 - [peticionReddit.md](peticionReddit.md) — propuesta de acceso a datos de Reddit.
 

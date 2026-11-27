@@ -20,5 +20,9 @@ pandas>=2.0
 numpy>=1.26
 pyarrow>=14
 
+# Corpus RAG: extracción de contenido principal de HTML y PDF
+trafilatura>=2.0
+pymupdf>=1.24
+
 # Logging y utilidades
 # (logging, json, hashlib, socket, argparse están en la stdlib)

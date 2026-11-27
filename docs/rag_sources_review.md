@@ -313,6 +313,29 @@ Mantener `source_id`, `title`, `issuer`, `source_type`, `source_url`,
 `extract_fields`, `ingestion_method`, `priority`, `refresh_policy`, `rag_use` y
 `verification_note`.
 
+### Glosario de estados
+
+`content_status` es un **campo de cada registro** del manifiesto
+(`results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json`), no un
+archivo ni un proceso. `acquisition_status` indica si la URL/fuente se localizó
+y comprobó; `content_status` indica si el contenido se ha revisado y puede
+indexarse.
+
+- `needs_content_review`: URL verificada, pero contenido pendiente de revisión.
+- `needs_child_extraction`: la URL es una página, catálogo o directorio; hay que
+  extraer documentos hijos antes de indexar.
+- `historical`: documento antiguo o no vigente; solo contexto, no orientación
+  actual.
+- `alias_only`: registro duplicado; no genera documentos ni vectores.
+- `no_document_yet`: no hay documento verificado; hueco explícito.
+- `not_a_source`: registro interno de curación; no se indexa.
+- `verified_content`: contenido revisado y apto para indexar. Actualmente no hay
+  ningún registro del manifiesto en este estado; la verificación operativa de
+  `CORPUS` se registra en `documents.jsonl` y `review_decisions.jsonl`.
+
+`review_required_before_ingest` es un booleano derivado de `content_status`;
+no es un fichero ni una cola de trabajo.
+
 ### Registros concretos
 
 - `IG-001`: URL canónica y `verified_url`.
@@ -333,6 +356,12 @@ Mantener `source_id`, `title`, `issuer`, `source_type`, `source_url`,
 - `CHILD-001` → `canonical_source_id: BOE-003`, `index_policy: alias_only`.
 - `CHILD-002` → `canonical_source_id: SAN-005`, `index_policy: alias_only`.
 - `MISC-001` → `index_policy: do_not_index`, `corpus_tier: internal`.
+- `BOE-005`: añadir la LO 10/2022 de garantía integral de la libertad sexual
+  (P0, `verified_url`, texto consolidado).
+- `BOE-006`: añadir el RD 738/1997 de ayudas a víctimas de delitos violentos y
+  contra la libertad sexual (P1, `verified_url`, texto consolidado).
+- `BOE-007`: añadir el RD 752/2022 del Observatorio Estatal de Violencia sobre
+  la Mujer (P2, `verified_url`, texto consolidado).
 - Añadir `IG-008` a `IG-013` con las páginas adicionales de la DGVG.
 
 ## Resultado de la v1.1 (2026-11-27)
@@ -353,16 +382,18 @@ sin sobrescribir la v1.0. El constructor y validador están en
 
 Resultado:
 
-- **44 registros únicos**: 35 `verified_url`, 3 `verified_landing_page`,
+- **47 registros únicos**: 38 `verified_url`, 3 `verified_landing_page`,
   1 `candidate_subdocument`, 3 `duplicate_alias`, 1 `research_required` y
   1 `internal_only`.
-- **Estados de contenido separados**: 31 `needs_content_review`, 6
+- **Estados de contenido separados**: 34 `needs_content_review`, 6
   `needs_child_extraction`, 2 `historical`, 3 `alias_only`, 1
   `no_document_yet` y 1 `not_a_source`.
-- **Políticas de indexado**: 33 `index_after_content_review`, 5
+- **Políticas de indexado**: 36 `index_after_content_review`, 5
   `index_child_documents_only`, 3 `alias_only` y 3 `do_not_index`.
 - **Fuentes nuevas**: `IG-008` a `IG-013` (DGVG), `ECON-003` y `ECON-004`
-  (SEPE); `NETWORK-001` se sustituye por la página de asociaciones.
+  (SEPE), `BOE-005` (LO 10/2022, P0), `BOE-006` (RD 738/1997, P1) y
+  `BOE-007` (RD 752/2022, P2); `NETWORK-001` se sustituye por la página de
+  asociaciones.
 - **Correcciones aplicadas**: URLs de `IG-001` a `IG-004`, `IG-007`,
   `JUST-002`, `HOUS-001` y las tres páginas de SEPE; `HEALTH-001`,
   `CHILD-001` y `CHILD-002` tienen `canonical_source_id`; `MISC-001` queda
@@ -374,26 +405,35 @@ Resultado:
   dominios institucionales, alias canónicos, referencias cruzadas, fechas y
   coherencia entre `content_status` y `review_required_before_ingest`.
 
+El `content_status` del manifiesto es independiente de la revisión operativa de
+`CORPUS`: los 3 documentos verificados (`BOE-001`, `BOE-002`, `CM-001`) se
+marcan en `documents.jsonl` y `review_decisions.jsonl`, no en el registro de la
+fuente.
+
 Huecos explícitos que no bloquean el arranque de `CORPUS`: `HOUS-002`
 (directorio verificado de centros residenciales) y `HEALTH-002` (documento
 hijo de salud sexual en Madrid). Las fuentes con `needs_content_review` y las
 2 históricas deben revisarse antes de indexar; las de
 `needs_child_extraction` deben generar documentos hijos.
 
-## Correcciones a `docs/metodologia.md`
+## Correcciones aplicadas a `docs/metodologia.md`
 
-- **Línea 209:** el enlace de EMUME apunta al dataset de Hugging Face, no a
-  EMUME. Sustituirlo por la página de Guardia Civil (`GC-001`).
-- **Línea 443:** la frase «El corpus orif¡ginal es en inglés…» está corrupta.
-  Reescribirla con la decisión de recuperación multilingüe o traducción.
-- **Línea 306:** el enlace a una imagen de X no es una fuente institucional.
-  Sustituirlo por la página de protocolos del Ministerio de Sanidad
-  (`SAN-001`).
-- **Tabla de taxonomías:** usar las etiquetas exactas del dataset
+**Estado (2026-11-27):** aplicadas en `docs/metodologia.md`.
+
+- **Línea 209:** el enlace de EMUME apuntaba al dataset de Hugging Face, no a
+  EMUME. Sustituido por la página de Guardia Civil (`GC-001`).
+- **Línea 443:** la frase «El corpus orif¡ginal es en inglés…» estaba corrupta.
+  Reescrita con la decisión de recuperación multilingüe y traducción como
+  ablación.
+- **Línea 306:** el enlace a una imagen de X no era una fuente institucional.
+  Sustituido por la página de protocolos del Ministerio de Sanidad (`SAN-001`).
+- **Tabla de taxonomías:** usadas las etiquetas exactas del dataset
   (`Shelters/ DV center/ Agency`,
-  `Healthcare information (counselling, psychiatrist, doctor etc.)`).
-- **Artefactos de copia:** limpiar `BOE+1`, `Observatorio de Salud de las
-  Mujeres+1` y el guion suelto de la línea 146.
+  `Healthcare information (counselling, psychiatrist, doctor etc.)`,
+  `DV survivors’ network/ (Online) support groups`).
+- **Artefactos de copia:** limpiados `BOE+1`, `Observatorio de Salud de las
+  Mujeres+1`, el guion suelto de la línea 146, los iconos `favicons` y los
+  parámetros `utm_source=chatgpt.com`.
 
 ## Plan de acción recomendado
 
@@ -436,10 +476,41 @@ hijo de salud sexual en Madrid). Las fuentes con `needs_content_review` y las
 17. `EVAL`: rúbrica, FG/TR, taxonomía de errores, análisis pareado y chequeo de
     aplicabilidad territorial.
 
+### Secuencia recomendada: qué bloquea y qué no
+
+- **No bloquea empezar `CORPUS`:** las 34 fuentes con `needs_content_review`
+  (más 2 históricas) y las 6 con `needs_child_extraction`. `CORPUS` es
+  precisamente el proceso que descarga, extrae y prepara la revisión.
+- **Sí bloquea indexar un documento:** que su contenido no esté revisado. No
+  hace falta revisar las 34 fuentes de golpe: basta un **corpus mínimo viable**
+  de fuentes P0/P1 para la primera iteración de `INDEX`.
+- **No bloquea el MVP:** los huecos `HOUS-002` y `HEALTH-002`. Se documentan
+  como limitación y se resuelven en una segunda iteración.
+- **No debe entrar en el índice principal:** `NETWORK-001` y cualquier fuente
+  `complementary_third_sector`; requieren colección separada y curación manual.
+- **Sí bloquea `INDEX`:** elegir y probar el modelo de embeddings multilingüe
+  (`bge-m3` o `multilingual-e5-large`), definir chunking y filtros de metadatos.
+
+Secuencia propuesta:
+
+1. `CORPUS` MVP con 10-14 fuentes P0: extraer documentos padre e hijos,
+   deduplicar y generar `documents.jsonl` + `review_queue.jsonl`. **Hecho**
+   (2026-11-27): 13/13 fuentes P0 descargadas, 13 documentos, 3 verificados y
+   10 pendientes en `review_queue.jsonl`; los hijos quedan pendientes.
+2. Revisar esas fuentes P0 y marcar `verified_content`; mantener el resto como
+   `needs_content_review`.
+3. `INDEX` MVP solo con documentos revisados, embeddings multilingües y filtros
+   por territorio, categoría, `corpus_tier` y `content_status`.
+4. `RAG` B y evaluación A/B con ese corpus mínimo.
+5. Ampliar a P1/P2, resolver `HOUS-002`/`HEALTH-002` y, si se decide, curar el
+   tercer sector en una colección aparte.
+
 ## Siguiente paso
 
-El inventario v1.1 está generado y validado. El siguiente paso es implementar
-`CORPUS` para descargar, extraer y verificar los documentos de las fuentes con
-`index_after_content_review` y `index_child_documents_only`, generando
-`documents.jsonl` con el esquema común. No se debe indexar todavía el texto de
-las páginas de aterrizaje, los alias ni los registros internos.
+El inventario v1.1 está generado y validado, y `CORPUS` MVP P0 ya se ejecutó
+(13 fuentes descargadas, 13 documentos, 3 verificados y 10 pendientes). El
+siguiente paso es revisar `results/output/default/CORPUS/review_queue.jsonl`,
+editar `review_decisions.jsonl` solo para los documentos aprobados y extraer
+los hijos de `SAN-002`, `JUST-001` y `SAN-001`. No se debe indexar todavía el
+texto de las páginas de aterrizaje, los alias, los registros internos ni el
+tercer sector.

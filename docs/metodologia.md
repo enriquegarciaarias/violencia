@@ -9,7 +9,7 @@ Primero, conviene separar tres elementos:
 2. Dataset de Hugging Face: fuente de los mensajes que utilizarás como casos experimentales.
 3. Corpus institucional español: fuente de conocimiento verificado que utilizará el RAG.
 
-El dataset de Hugging Face contiene 273 registros, con 14 categorías de necesidades informativas. Tu procesamiento ha identificado 271 publicaciones válidas y has seleccionado 60 para el experimento principal.&#x20;
+El dataset de Hugging Face contiene 273 registros, con 14 categorías de necesidades informativas. Tu procesamiento ha identificado 271 publicaciones válidas y has seleccionado 60 para el experimento principal.
 
 
 La diferencia fundamental es que ahora tenemos seis necesidades adicionales que no estaban representadas explícitamente en la estructura de ocho categorías que habíamos utilizado inicialmente.
@@ -23,17 +23,17 @@ La diferencia fundamental es que ahora tenemos seis necesidades adicionales que 
 | Legal                                       | legal              | Mantener                         |
 | Safety planning                             | safety_planning    | Mantener                         |
 | Police                                      | police             | Mantener                         |
-| Shelters/DV center/Agency                   | shelters_agencies  | Mantener                         |
+| Shelters/ DV center/ Agency                 | shelters_agencies  | Mantener                         |
 | Childbearing                                | childbearing       | Mantener                         |
 | DV report procedure/Documentation           | reporting          | Mantener                         |
 | Finance                                     | other              | **Sí, incorporar**               |
 | Housing                                     | other              | **Sí, incorporar**               |
-| Healthcare information                      | other              | **Sí, incorporar**               |
+| Healthcare information (counselling, psychiatrist, doctor etc.) | other | **Sí, incorporar** |
 | Wound assessment/record                     | other              | **Sí, incorporar**               |
-| DV survivors' network/Online support groups | other              | **Sí, incorporar**               |
+| DV survivors’ network/ (Online) support groups | other           | **Sí, incorporar**               |
 | Miscellaneous (Other)                       | other              | No tiene una temática específica |
 
-dataset.md
+Ver también `docs/dataset.md`.
 
 Esto implica que no debemos diseñar el corpus exclusivamente para las ocho categorías de Guan.
 
@@ -67,21 +67,19 @@ No incorporaría únicamente información del teléfono 016. Buscaría documenta
 
 Fuentes:
 
-(https://www.google.com/s2/favicons?domain=https://violenciagenero.igualdad.gob.es\&sz=32)
 
 **Delegación del Gobierno contra la Violencia de Género**
 
-[Catálogo de recursos institucionales](https://violenciagenero.igualdad.gob.es/informacion-3/recursos/?utm_source=chatgpt.com)
+[Catálogo de recursos institucionales](https://violenciagenero.igualdad.gob.es/informacion-3/recursos/)
 
-(https://www.google.com/s2/favicons?domain=https://www.igualdad.gob.es\&sz=32)
 
 **Ministerio de Igualdad**
 
-[Información actualizada sobre el servicio 016](https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/igualdad/paginas/2026/telefono-016-que-es.aspx?utm_source=chatgpt.com)
+[Información actualizada sobre el servicio 016](https://www.lamoncloa.gob.es/serviciosdeprensa/notasprensa/igualdad/paginas/2026/telefono-016-que-es.aspx)
 
 También incorporaría el documento oficial del servicio:
 
-[Servicio 016: información sobre canales y condiciones de atención](https://violenciagenero.igualdad.gob.es/wp-content/uploads/Servicio_016.pdf?utm_source=chatgpt.com).
+[Servicio 016: información sobre canales y condiciones de atención](https://violenciagenero.igualdad.gob.es/wp-content/uploads/Servicio_016.pdf).
 
 Una precaución: los horarios, teléfonos y condiciones deben extraerse de la versión vigente de cada fuente, no copiarse de documentos antiguos.
 
@@ -140,10 +138,9 @@ Datos:
 
 Fuentes principales:
 
-- [Ley Orgánica 1/2004](https://www.boe.es/buscar/act.php?id=BOE-A-2004-21760\&utm_source=chatgpt.com).
-- [Estatuto de la Víctima del Delito](https://www.boe.es/buscar/act.php?id=BOE-A-2015-4606\&utm_source=chatgpt.com).
-- [Oficinas de Asistencia a las Víctimas](https://www.mjusticia.gob.es/ciudadania/victimas/oficinas-asistencia-victimas?utm_source=chatgpt.com).
-- .
+- [Ley Orgánica 1/2004](https://www.boe.es/buscar/act.php?id=BOE-A-2004-21760).
+- [Estatuto de la Víctima del Delito](https://www.boe.es/buscar/act.php?id=BOE-A-2015-4606).
+- [Oficinas de Asistencia a las Víctimas](https://www.mjusticia.gob.es/ciudadania/victimas/oficinas-asistencia-victimas).
 
 Es importante conservar los artículos legales y sus modificaciones. No basta con indexar resúmenes divulgativos.
 
@@ -165,7 +162,7 @@ Incorporaría:
 - Recursos de alojamiento temporal seguro.
 - Protocolos institucionales de actuación.
 
-Una fuente especialmente interesante es la [Guía del Punto Violeta del Ministerio de Igualdad](https://www.igualdad.gob.es/prioridades/punto-violeta/Documents/GuiaPuntoVioletaImprimir.pdf?utm_source=chatgpt.com).
+Una fuente especialmente interesante es la [Guía del Punto Violeta del Ministerio de Igualdad](https://www.igualdad.gob.es/prioridades/punto-violeta/Documents/GuiaPuntoVioletaImprimir.pdf).
 
 Contiene información sobre recursos, canales de atención y situaciones de emergencia.
 
@@ -204,9 +201,9 @@ Mantendría dos categorías diferenciadas porque responden a necesidades distint
 
 Fuentes:
 
-- [Proceso de denuncia de Policía Nacional](https://www.policia.es/miscelanea/ufam/info_proceso_denuncia.pdf?utm_source=chatgpt.com).
-- [Violencia de género: información de la Guardia Civil](https://web.guardiacivil.es/es/tramites/denuncias/violenciagenero/?utm_source=chatgpt.com).
-- [Información de equipos EMUME](https://huggingface.co/datasets/Spiderman01/Domestic_violence_info_support_fromposts/tree/main?utm_source=chatgpt.com).
+- [Proceso de denuncia de Policía Nacional](https://www.policia.es/miscelanea/ufam/info_proceso_denuncia.pdf).
+- [Violencia de género: información de la Guardia Civil](https://web.guardiacivil.es/es/tramites/denuncias/violenciagenero/).
+- [Información de la Guardia Civil sobre violencia de género (incluye EMUME)](https://web.guardiacivil.es/es/tramites/denuncias/violenciagenero/index.html).
 
 Aquí mantendría dos etiquetas distintas en el RAG, aunque un mismo documento pueda estar asociado a ambas.
 
@@ -241,16 +238,11 @@ Fuentes:
 
 Una fuente jurídica concreta:
 
-[Real Decreto 1452/2005: ayuda económica del artículo 27 de la LO 1/2004](https://www.boe.es/buscar/act.php?id=BOE-A-2005-20788\&p=20240710\&tn=1\&utm_source=chatgpt.com).
+[Real Decreto 1452/2005: ayuda económica del artículo 27 de la LO 1/2004](https://www.boe.es/buscar/act.php?id=BOE-A-2005-20788\&p=20240710\&tn=1).
 
 Es interesante porque establece las condiciones de acceso y los mecanismos de acreditación.
 
-No incorporaría simplemente noticias sobre cuantías concedidas. Necesitamos información normativa y operativa que permita orientar a una persona sobre dónde solicitar una ayuda y bajo qué condiciones.&#x20;
-
-(https://www.google.com/s2/favicons?domain=https://www.boe.es\&sz=32)
-
-BOE+1
-
+No incorporaría simplemente noticias sobre cuantías concedidas. Necesitamos información normativa y operativa que permita orientar a una persona sobre dónde solicitar una ayuda y bajo qué condiciones.
 
 
 ## **G. Housing: vivienda y alojamiento**
@@ -273,17 +265,12 @@ Una novedad importante para el corpus es el Real Decreto 326/2026, que regula el
 
 Su artículo 124 contempla ayudas destinadas a facilitar una solución habitacional inmediata, incluyendo a víctimas de violencia de género, violencia sexual y trata.
 
-[Real Decreto 326/2026: Plan Estatal de Vivienda 2026-2030](https://www.boe.es/buscar/act.php?id=BOE-A-2026-8872\&p=20261022\&tn=1\&utm_source=chatgpt.com).
+[Real Decreto 326/2026: Plan Estatal de Vivienda 2026-2030](https://www.boe.es/buscar/act.php?id=BOE-A-2026-8872\&p=20261022\&tn=1).
 
-Lo incorporaría junto con la documentación autonómica que concreta la gestión y los procedimientos de acceso.&#x20;
-
-(https://www.google.com/s2/favicons?domain=https://www.boe.es\&sz=32)
-
-BOE+1
+Lo incorporaría junto con la documentación autonómica que concreta la gestión y los procedimientos de acceso.
 
 
-
-## **H. Healthcare information: atención sanitaria y psicológica**
+## **H. Healthcare information (counselling, psychiatrist, doctor etc.): atención sanitaria y psicológica**
 
 Ampliación del corpus
 
@@ -303,23 +290,16 @@ Incorporaría:
 
 La fuente principal debería ser el Ministerio de Sanidad.
 
-[Ministerio de Sanidad (@sanidadgob) on X](https://images.openai.com/static-rsc-4/9gW5o-muTy-B5Xr1Rrf6KzsDAZC6PoWmtLnrlXL2x5TEXrv7x1FNqq3o3VGhgozOoL1lU7nTH8CwrFIXLwL7d1fUjkGx_jmGG_pVpxTg1mwJCiS71g6UgrGbcmDupyuw8No_2KB_u7mYEcUhnWaowOp1yRxK7EUsSrhBq5MXz4U?purpose=inline)
-
 **Ministerio de Sanidad**
 
-[Protocolos y guías del Sistema Nacional de Salud](https://www.sanidad.gob.es/organizacion/sns/planCalidadSNS/equidad/saludGenero/vcm/ccicvggt/protocolos.htm?utm_source=chatgpt.com)
+[Protocolos y guías del Sistema Nacional de Salud](https://www.sanidad.gob.es/organizacion/sns/planCalidadSNS/equidad/saludGenero/vcm/ccicvggt/protocolos.htm)
 
 Destacaría especialmente dos documentos:
 
-1. [Protocolo común para la actuación sanitaria ante la violencia de género (2012)](https://observatoriosaludmujeres.sanidad.gob.es/violenciaDeGenero/comisionConsejoInterterritorial/protocolosGuiasInstrumentos/actuacionSanitariaVG2012.htm?utm_source=chatgpt.com).
-2. [Protocolo común del SNS para la actuación sanitaria ante la violencia sexual (2023)](https://www.sanidad.gob.es/organizacion/sns/planCalidadSNS/equidad/saludGenero/vcm/ccicvggt/pcasvsex2023.htm?utm_source=chatgpt.com).
+1. [Protocolo común para la actuación sanitaria ante la violencia de género (2012)](https://observatoriosaludmujeres.sanidad.gob.es/violenciaDeGenero/comisionConsejoInterterritorial/protocolosGuiasInstrumentos/actuacionSanitariaVG2012.htm).
+2. [Protocolo común del SNS para la actuación sanitaria ante la violencia sexual (2023)](https://www.sanidad.gob.es/organizacion/sns/planCalidadSNS/equidad/saludGenero/vcm/ccicvggt/pcasvsex2023.htm).
 
-Estos documentos incluyen criterios de detección, valoración, intervención, atención integral y coordinación con otros servicios.&#x20;
-
-(https://www.google.com/s2/favicons?domain=https://observatoriosaludmujeres.sanidad.gob.es\&sz=32)
-
-Observatorio de Salud de las Mujeres+1
-
+Estos documentos incluyen criterios de detección, valoración, intervención, atención integral y coordinación con otros servicios.
 
 
 ## **I. Wound assessment/record: valoración y documentación de lesiones**
@@ -340,17 +320,12 @@ Buscaría información sobre:
 
 El Protocolo Común del SNS de actuación sanitaria ante la violencia de género contempla la atención de las lesiones, su registro y la emisión de partes cuando corresponda.
 
-[Protocolo común para la actuación sanitaria ante la violencia de género](https://www.sanidad.gob.es/organizacion/sns/planCalidadSNS/pdf/equidad/protocoloComun.pdf?utm_source=chatgpt.com).&#x20;
-
-(https://www.google.com/s2/favicons?domain=https://www.sanidad.gob.es\&sz=32)
-
-Ministerio de Sanidad
-
+[Protocolo común para la actuación sanitaria ante la violencia de género](https://www.sanidad.gob.es/organizacion/sns/planCalidadSNS/pdf/equidad/protocoloComun.pdf).
 
 
 Hay una precaución importante: el RAG debe proporcionar información institucional sobre la documentación sanitaria, pero no enseñar al modelo a realizar diagnósticos médicos ni a determinar por sí mismo la naturaleza o gravedad de una lesión.
 
-## **J. DV survivors' network / Online support groups**
+## **J. DV survivors’ network/ (Online) support groups**
 
 Ampliación del corpus
 
@@ -416,7 +391,7 @@ Por ejemplo:
   "source_type": "government",
   "category_original": [
     "Wound assessment/record",
-    "Healthcare information"
+    "Healthcare information (counselling, psychiatrist, doctor etc.)"
   ],
   "category_group": "other",
   "support_domain": [
@@ -438,11 +413,9 @@ También evitaría imponer una correspondencia uno a uno entre documentos y cate
 
 # **6. Una cuestión experimental que considero especialmente importante**
 
-Estamos midiendo la capacidad del LLM para generar orientaciones pertinentes
+Estamos midiendo la capacidad del LLM para generar orientaciones pertinentes.
 
-El corpus orif¡ginal es en inglés por lo que  debemos Traducción del mensaje al español antes de recuperar documentos.
-
-Compararía Recall\@k y nDCG\@k en un conjunto de consultas anotadas para comprobar si la traducción mejora la recuperación. Mantendría el texto original como entrada del LLM para no alterar la situación descrita.
+El corpus original está en inglés y el corpus institucional está en español. La recuperación principal usará un modelo de embeddings multilingüe y la consulta se hará con el texto original del post; la traducción al español se reserva como ablación. Compararía Recall\@k y nDCG\@k en un conjunto de consultas anotadas para comprobar si la traducción mejora la recuperación. Mantendría el texto original como entrada del LLM para no alterar la situación descrita.
 
 # El json manifiesto principal de configuración e ingesta
 El json esta en results/input/RAG/AERA_Violencia_RAG_fuentes_maestro.json
