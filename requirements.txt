@@ -4,7 +4,6 @@
 
 # Core
 colorama>=0.4.6
-pathlib
 typing-extensions
 
 # Configuración y entorno
@@ -23,6 +22,9 @@ pyarrow>=14
 # Corpus RAG: extracción de contenido principal de HTML y PDF
 trafilatura>=2.0
 pymupdf>=1.24
+
+# Índice vectorial del corpus RAG
+faiss-cpu>=1.8
 
 # Logging y utilidades
 # (logging, json, hashlib, socket, argparse están en la stdlib)

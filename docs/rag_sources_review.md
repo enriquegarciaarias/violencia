@@ -371,13 +371,10 @@ sin sobrescribir la v1.0. El constructor y validador están en
 `sources/rag/build_manifest.py`:
 
 ```bash
-.venv/bin/python -m sources.rag.build_manifest \
-  --input results/input/RAG/AERA_Violencia_RAG_fuentes_maestro.json \
-  --output results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json
+.venv/bin/python -m sources.rag.build_manifest --input results/input/RAG/AERA_Violencia_RAG_fuentes_maestro.json --output results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json
 
 # Validar un manifiesto ya generado sin reconstruirlo
-.venv/bin/python -m sources.rag.build_manifest \
-  --input results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json --check
+.venv/bin/python -m sources.rag.build_manifest --input results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json --check
 ```
 
 Resultado:
@@ -406,9 +403,9 @@ Resultado:
   coherencia entre `content_status` y `review_required_before_ingest`.
 
 El `content_status` del manifiesto es independiente de la revisión operativa de
-`CORPUS`: los 3 documentos verificados (`BOE-001`, `BOE-002`, `CM-001`) se
-marcan en `documents.jsonl` y `review_decisions.jsonl`, no en el registro de la
-fuente.
+`CORPUS`: los documentos verificados (`BOE-001`, `BOE-002`, `CM-001`, entre
+otros) se marcan en `documents.jsonl` y `review_decisions.jsonl`, no en el
+registro de la fuente.
 
 Huecos explícitos que no bloquean el arranque de `CORPUS`: `HOUS-002`
 (directorio verificado de centros residenciales) y `HEALTH-002` (documento
@@ -494,9 +491,9 @@ hijo de salud sexual en Madrid). Las fuentes con `needs_content_review` y las
 Secuencia propuesta:
 
 1. `CORPUS` MVP con 10-14 fuentes P0: extraer documentos padre e hijos,
-   deduplicar y generar `documents.jsonl` + `review_queue.jsonl`. **Hecho**
-   (2026-11-27): 13/13 fuentes P0 descargadas, 13 documentos, 3 verificados y
-   10 pendientes en `review_queue.jsonl`; los hijos quedan pendientes.
+   deduplicar y generar `documents.jsonl` + `review_queue.jsonl` +
+   `review_decisions.jsonl`. **Hecho** (2026-11-28): 16 fuentes seleccionadas,
+   32 documentos, 26 indexables y 0 pendientes.
 2. Revisar esas fuentes P0 y marcar `verified_content`; mantener el resto como
    `needs_content_review`.
 3. `INDEX` MVP solo con documentos revisados, embeddings multilingües y filtros
@@ -507,10 +504,9 @@ Secuencia propuesta:
 
 ## Siguiente paso
 
-El inventario v1.1 está generado y validado, y `CORPUS` MVP P0 ya se ejecutó
-(13 fuentes descargadas, 13 documentos, 3 verificados y 10 pendientes). El
-siguiente paso es revisar `results/output/default/CORPUS/review_queue.jsonl`,
-editar `review_decisions.jsonl` solo para los documentos aprobados y extraer
-los hijos de `SAN-002`, `JUST-001` y `SAN-001`. No se debe indexar todavía el
-texto de las páginas de aterrizaje, los alias, los registros internos ni el
-tercer sector.
+El inventario v1.1 está generado y validado, y `CORPUS` está cerrado
+(16 fuentes, 32 documentos, 26 indexables y 0 pendientes). El siguiente paso es
+aplicar la rúbrica humana de `EVAL` con dos evaluadores y cerrar la validación
+ética/procedencia del dataset. No se debe
+indexar todavía el texto de las páginas de aterrizaje, los alias, los registros
+internos ni el tercer sector.

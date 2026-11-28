@@ -4,7 +4,8 @@
 
 **Ejecutada.** 60/60 respuestas generadas con `qwen3:8b`, 0 fallos y 0
 violaciones de evidencia. Los 60 prompts están congelados con el prompt y el
-esquema v2. Queda pendiente la evaluación y la condición B (RAG).
+esquema v2. La condición B (`RAG`) y la evaluación automática (`EVAL`) también
+están ejecutadas; queda pendiente la rúbrica humana con dos evaluadores.
 
 ## Diseño
 
@@ -177,10 +178,10 @@ python main.py --proc BASELINE --subject default --dry-run
 
 ## Pendiente
 
-1. Evaluar la condición A (rúbrica: pertinencia, ayuda, seguridad,
-   fundamentación, trazabilidad y errores).
-2. Implementar `CORPUS` (documentos institucionales españoles con metadatos).
-3. Implementar `INDEX` (embeddings + FAISS).
-4. Implementar `RAG` (condición B) reutilizando el mismo prompt + bloque
-   documental.
-5. Análisis pareado A/B.
+1. Aplicar la rúbrica humana de `EVAL` (pertinencia, ayuda, seguridad,
+   fundamentación, trazabilidad y errores) con dos evaluadores.
+2. `EVAL` ya está implementado (`prepare`/`score`/`report`) y el informe
+   automático está generado; falta incorporar las puntuaciones humanas.
+3. Refinar el corpus RAG: extracción de hijos de `JUST-001`/`SAN-001`,
+   resolución de `HOUS-002`/`HEALTH-002` y normalización de enlaces de
+   `GC-001`.

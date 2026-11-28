@@ -561,3 +561,11 @@ Utilizaría:
 - Frecuencia de errores por condición.
 - Resultados por categoría de necesidad.
 Las observaciones son pareadas por relato. Para pertinencia ordinal emplearía Wilcoxon como análisis inicial; para proporciones, contrastes pareados apropiados a la definición de la unidad de análisis. Para los intervalos de confianza, utilizaría bootstrap por relato.
+
+## Implementación en el proyecto
+
+El proceso `EVAL` implementa esta evaluación en `sources/eval/`: genera pares
+ciegos por relato, una rúbrica y una plantilla de anotación larga
+(`pair_id`, `rater`, `option`, …), valida las puntuaciones, calcula acuerdo
+entre evaluadores y aplica bootstrap, Wilcoxon y McNemar. El detalle operativo
+está en [eval.md](eval.md).

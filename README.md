@@ -1,11 +1,18 @@
 # violencia
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Ingest%20%2B%20Baseline%20%2B%20Corpus-brightgreen)
+![Status](https://img.shields.io/badge/Status-Ingest%20%2B%20Baseline%20%2B%20Corpus%20%2B%20Index%20%2B%20RAG%20%2B%20EVAL-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 Esqueleto base del proyecto **violencia**, construido sobre el patrón común
 heredado de los proyectos **PSRI** y **SLIP**.
+
+**Estado (2026-11-28):** `INGEST`, `BASELINE` (condición A),
+`CORPUS` (16 fuentes, 32 documentos, 26 indexables, 0 pendientes),
+`INDEX` (26 documentos → 1192 fragmentos → 1192 vectores),
+`RAG` (condición B, 60/60 respuestas, 0 fallos) y `EVAL` (60 pares ciegos,
+métricas automáticas e informe pareado; rúbrica humana pendiente) ejecutados.
+El diario cronológico de acciones está en [docs/diary.md](docs/diary.md).
 
 Este esqueleto constituye la base reutilizable para iniciar cualquier nuevo
 proyecto del grupo. Incluye:
@@ -30,8 +37,15 @@ proyecto del grupo. Incluye:
   generación con Ollama/Qwen3, validación JSON y auditoría de
   `supporting_evidence`.
 - `sources/corpus/` — proceso `CORPUS`: descarga de fuentes RAG, extracción de
-  texto, detección de páginas padre y cola de revisión (`documents.jsonl`,
-  `review_queue.jsonl`).
+  texto, detección de páginas padre y revisión separada en cola generada
+  (`review_queue.jsonl`) y worklist humana (`review_decisions.jsonl`).
+- `sources/index/` — proceso `INDEX`: troceado por artículo/ventana,
+  embeddings con `mxbai-embed-large` y `faiss.IndexFlatIP` (coseno).
+- `sources/rag/` — proceso `RAG` (condición B): recuperación `top_k=4`,
+  prompt compartido con A y validación de citas (`grounding`).
+- `sources/eval/` — proceso `EVAL`: pares ciegos A/B, rúbrica humana,
+  métricas automáticas, acuerdo entre evaluadores y análisis pareado
+  (bootstrap, Wilcoxon y McNemar).
 - `config.json` (gitignorado) — configuración global con rutas, tokens y
   ajustes de LLM (crear a partir de `config_example.json`).
 - `results/input/{subject}/` — entrada por asunto de investigación.
@@ -77,6 +91,7 @@ Flags disponibles:
 | `--serverGPU` | `start` = parte interactiva local; `server` = parte GPU. |
 | `--subjects` | Subconjunto de sujetos del dataset (p. ej. `S2,S3`). |
 | `--limit` | Máximo de elementos a procesar (pruebas de humo). |
+| `--url` | URL de una fuente nueva para `CORPUS` (repetible); se guarda en `extra_sources.jsonl` como `WEB-###`. |
 | `--force` | Recalcula artefactos aunque el fingerprint coincida. |
 | `--dry-run` | Resuelve configuración y rutas sin ejecutar. |
 
@@ -137,9 +152,84 @@ python main.py --proc CORPUS --subject default --step extract
 
 Salidas en `results/output/{subject}/CORPUS/`: `sources.jsonl`,
 `fetch.jsonl`, `documents.jsonl`, `review_queue.jsonl`,
-`review_decisions.jsonl`, `failed.jsonl` y `manifest.json`. El proceso no
-indexa: deja documentos revisables y una cola manual. Detalle en
-[docs/corpus.md](docs/corpus.md).
+`review_decisions.jsonl`, `failed.jsonl` y `manifest.json`.
+`review_queue.jsonl` es la vista generada y solo lectura; el operador edita
+únicamente `review_decisions.jsonl`, cambia `decision` a `verified`/`rejected`
+y añade hijos con `include_children`. El proceso no indexa: deja documentos
+revisables. Detalle en [docs/corpus.md](docs/corpus.md).
+
+### 7. Índice vectorial — INDEX
+
+```sh
+# Ver la selección y el nº de fragmentos sin calcular embeddings
+python main.py --proc INDEX --subject default --dry-run
+
+# Trocear, vectorizar y construir el índice FAISS
+python main.py --proc INDEX --subject default
+
+# Reanudar desde un paso
+python main.py --proc INDEX --subject default --step embed
+```
+
+Consume solo documentos con `index_eligible = true` de `CORPUS`. Trocea por
+artículo los textos legales y con ventana (~450 tokens / 80 de solape) el
+resto; vectoriza con `mxbai-embed-large` vía Ollama y construye un
+`faiss.IndexFlatIP` (coseno). Salidas en `results/output/{subject}/INDEX/`:
+`chunks.jsonl`, `embeddings.npy`, `chunk_ids.json`, `index.faiss`,
+`index.json` y `manifest.json`. Detalle en [docs/index.md](docs/index.md).
+
+### 8. Condición B — RAG
+
+```sh
+# Congelar prompts de B con los fragmentos recuperados (no llama al LLM)
+python main.py --proc RAG --subject default --step prepare
+
+# Generar respuestas (reanudable)
+python main.py --proc RAG --subject default --step generate
+
+# Prueba de humo
+python main.py --proc RAG --subject default --step generate --limit 2
+```
+
+Recupera `top_k=4` fragmentos del índice para cada relato (40 candidatos, máximo
+2 por documento), monta el bloque documental y reutiliza el prompt y esquema de
+A. Valida cada cita de `supporting_evidence` contra los fragmentos recuperados.
+Salidas en `results/output/{subject}/RAG/`: `prompts.jsonl`,
+`responses.jsonl`, `failed.jsonl` y `manifest.json`. Detalle en
+[docs/rag.md](docs/rag.md).
+
+**Estado (2026-11-28):** 60/60 respuestas, 0 fallos con el índice de 1192
+vectores; 57 generadas y 3 reutilizadas; 119 citas (101 respaldadas, 18 sin
+respaldo en 10 respuestas), contexto medio de 7.920 caracteres y latencia media
+de 10,41 s.
+
+### 9. Evaluación pareada — EVAL
+
+```sh
+# Construir pares ciegos, rúbrica, plantilla y métricas automáticas
+python main.py --proc EVAL --subject default --step prepare
+
+# Procesar puntuaciones humanas (scores.csv o scores_<rater>.csv)
+python main.py --proc EVAL --subject default --step score
+
+# Generar el informe pareado A/B
+python main.py --proc EVAL --subject default --step report
+```
+
+`EVAL` no vuelve a llamar al LLM. Empareja las 60 respuestas de A y B por
+`post_id`, anonimiza el orden de las opciones con una semilla fija, genera
+`review_pairs.csv`, `annotation_template.csv` y `rubric.md`, y calcula
+métricas automáticas (recursos, longitud, evidencia, `grounding`, latencia).
+Con las anotaciones humanas calcula acuerdo entre evaluadores, diferencias
+pareadas, intervalos bootstrap, Wilcoxon/McNemar y resultados por categoría.
+Salidas en `results/output/{subject}/EVAL/`: `pairs.jsonl`,
+`automatic.jsonl`, `annotation_template.csv`, `rubric.md`, `scores_normalized.jsonl`,
+`agreement.json`, `report.json`, `report.md` y `manifest.json`. Detalle en
+[docs/eval.md](docs/eval.md).
+
+**Estado (2026-11-28):** 60 pares ciegos y métricas automáticas generadas;
+informe `report.md` disponible. La rúbrica humana (dos evaluadores) sigue
+pendiente, por lo que el informe marca `human.available = false`.
 
 ---
 
@@ -158,9 +248,21 @@ violencia/
 ├── .gitignore
 ├── docs/                        # Documentación
 │   ├── README.md
+│   ├── diary.md                 # diario cronológico de acciones
 │   ├── dataset.md
 │   ├── baseline.md
-│   └── corpus.md
+│   ├── corpus.md
+│   ├── index.md
+│   ├── rag.md
+│   ├── eval.md
+│   ├── rag_sources_review.md
+│   ├── metodologia.md
+│   ├── hipotesis.md
+│   ├── paper/
+│   │   └── main.md              # borrador del artículo científico
+│   ├── Reddit/
+│   │   └── peticionReddit.md    # propuesta de acceso a datos de Reddit
+│   └── pipeline.md
 ├── sources/                     # Todos los módulos del proyecto
 │   ├── __init__.py
 │   ├── common/
@@ -183,11 +285,25 @@ violencia/
 │   │   ├── prompt.py            # prompt y bloque documental opcional
 │   │   ├── schemas.py           # GuidanceResponse (Pydantic)
 │   │   └── baseline.py          # proceso BASELINE (condición A)
-│   └── corpus/
+│   ├── corpus/
+│   │   ├── __init__.py
+│   │   ├── fetch.py             # descarga HTTP + reintentos
+│   │   ├── extract.py           # extracción HTML/PDF
+│   │   └── corpus.py            # proceso CORPUS
+│   ├── index/
+│   │   ├── __init__.py
+│   │   ├── chunker.py           # troceado por artículo / ventana
+│   │   └── index.py             # proceso INDEX (prepare/embed/build)
+│   ├── rag/
+│   │   ├── __init__.py
+│   │   ├── build_manifest.py    # manifiesto v1.1 de fuentes
+│   │   ├── retriever.py         # consulta del índice FAISS
+│   │   └── rag.py               # proceso RAG (condición B)
+│   └── eval/
 │       ├── __init__.py
-│       ├── fetch.py             # descarga HTTP + reintentos
-│       ├── extract.py           # extracción HTML/PDF
-│       └── corpus.py            # proceso CORPUS
+│       ├── rubric.py            # rúbrica, pares ciegos y métricas
+│       ├── stats.py             # bootstrap, Wilcoxon, McNemar, kappa
+│       └── evaluate.py          # proceso EVAL (prepare/score/report)
 ├── results/
 │   ├── input/{subject}/         # Entrada por investigación
 │   │   ├── config.json          # Config específica del subject (merge profundo)

@@ -1,5 +1,15 @@
 # Plan técnico de desarrollo: experimento LLM frente a LLM + RAG institucional
 
+> **Nota (2026-11-28):** este documento es el **plan original** y se conserva
+> como referencia de diseño. La implementación real difiere en puntos concretos:
+> el corpus de relatos es el dataset público de Hugging Face (no los 294 posts
+> de Guan et al.), los embeddings son `mxbai-embed-large` (no
+> `multilingual-e5-small`) y el índice es `faiss.IndexFlatIP` con vectores
+> normalizados. El estado ejecutado y los comandos vigentes están en
+> [`README.md`](../README.md) y [`AGENTS.md`](../AGENTS.md); el detalle por
+> proceso, en `docs/dataset.md`, `baseline.md`, `corpus.md`, `index.md` y
+> `rag.md`.
+
 Configuración fijada: Guan et al. (2025) · 60 relatos reales · recursos institucionales de España · LLM ejecutado localmente.
 
 Mi propuesta es desarrollar un experimento reproducible en Python, con dos pipelines independientes que compartan modelo, instrucciones y entradas. La única diferencia será que uno de ellos tendrá acceso a documentación institucional española mediante recuperación RAG.
@@ -502,6 +512,11 @@ No es suficiente con que un documento sea oficial. También debe ser pertinente 
 Esta es la parte que dará valor científico al trabajo.
 
 Tendremos 60 entradas y 120 respuestas. La evaluación se realizará sobre pares de respuestas generadas a partir del mismo relato.
+
+**Implementación actual:** el proceso `EVAL` (`sources/eval/`) materializa esta
+sección con pares ciegos, rúbrica, plantilla de anotación, métricas automáticas
+y análisis pareado mediante bootstrap, Wilcoxon y McNemar. No depende de
+`pandas`/`scipy`; el detalle está en [eval.md](eval.md).
 
 ## 7.1. Variables principales
 

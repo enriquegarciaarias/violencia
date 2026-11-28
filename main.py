@@ -28,6 +28,9 @@ PROCESS_REGISTRY: dict[str, str] = {
     "INGEST": "sources.ingest.ingest.run",
     "BASELINE": "sources.baseline.baseline.run",
     "CORPUS": "sources.corpus.corpus.run",
+    "INDEX": "sources.index.index.run",
+    "RAG": "sources.rag.rag.run",
+    "EVAL": "sources.eval.evaluate.run",
 }
 
 

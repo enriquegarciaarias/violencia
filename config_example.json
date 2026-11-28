@@ -23,7 +23,10 @@
         },
         "llm": {
             "primary_model": "qwen3:8b",
-            "fallback_model": ["qwen2.5:7b", "llama3.1:8b"],
+            "fallback_model": [
+                "qwen2.5:7b",
+                "llama3.1:8b"
+            ],
             "embedding_model": "mxbai-embed-large",
             "max_retries": 1,
             "temperature": 0.3,
@@ -87,10 +90,12 @@
                 "P0"
             ],
             "select_content_statuses": [
-                "needs_content_review"
+                "needs_content_review",
+                "needs_child_extraction"
             ],
             "select_index_policies": [
-                "index_after_content_review"
+                "index_after_content_review",
+                "index_child_documents_only"
             ],
             "select_corpus_tiers": [
                 "institutional_primary"
@@ -103,7 +108,61 @@
             "max_bytes": 20000000,
             "min_content_chars": 500,
             "user_agent": "violencia-corpus/0.1 (research; corpus extraction)",
-            "review_decisions": "review_decisions.jsonl"
+            "review_queue": "review_queue.jsonl",
+            "review_decisions": "review_decisions.jsonl",
+            "extra_sources": "extra_sources.jsonl",
+            "extra_sources_resolved": "sources_extra.jsonl",
+            "max_child_depth": 3,
+            "duplicates": "duplicates.jsonl"
+        },
+        "index": {
+            "documents": "documents.jsonl",
+            "corpus_dir": null,
+            "chunk_tokens": 450,
+            "overlap_tokens": 80,
+            "chars_per_token": 4.0,
+            "min_chunk_chars": 80,
+            "embedding_model": null,
+            "embedding_timeout": 60.0,
+            "embedding_max_retries": 2,
+            "checkpoint_every": 25,
+            "normalize_embeddings": true,
+            "top_k": 4,
+            "index_type": "faiss_flat_ip"
+        },
+        "rag": {
+            "condition": "B_with_rag",
+            "temperature": 0.0,
+            "max_tokens": 900,
+            "num_ctx": 8192,
+            "think": false,
+            "timeout": 300.0,
+            "keep_alive": "5m",
+            "max_retries": 1,
+            "top_k": 4,
+            "candidate_k": 40,
+            "max_per_document": 2,
+            "min_score": null,
+            "max_query_chars": 4000,
+            "max_context_chars": 9000,
+            "index_dir": null,
+            "embedding_model": null,
+            "retrieval_timeout": 60.0,
+            "retrieval_max_retries": 2,
+            "supporting_evidence_policy": "keep",
+            "grounding_min_overlap": 0.8
+        },
+        "eval": {
+            "scores": [
+                "scores.csv"
+            ],
+            "discover_scores": true,
+            "seed": 20261128,
+            "blind": true,
+            "bootstrap_samples": 2000,
+            "confidence_level": 0.95,
+            "expected_raters": 2,
+            "limit": null
         }
     }
 }

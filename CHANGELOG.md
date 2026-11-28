@@ -1,5 +1,92 @@
 # Changelog — violencia
 
+## [0.6.0] — 2026-11-28
+
+### Añadido
+
+- `sources/eval/`: proceso `EVAL` con pasos `prepare`, `score` y `report`.
+  - `rubric.py`: rúbrica humana, taxonomía de errores, emparejamiento ciego
+    determinista y métricas automáticas por par.
+  - `stats.py`: bootstrap percentil, Wilcoxon de rangos con signo, McNemar
+    exacto, kappa de Cohen, Pearson y diferencia absoluta media, sin `scipy`.
+  - `evaluate.py`: validación de CSV de anotación, acuerdo entre evaluadores,
+    análisis pareado A/B y generación de `report.json` / `report.md`.
+- `docs/eval.md` y `tests/test_eval.py` (8 tests nuevos).
+- `params.eval` en `config.json` / `config_example.json`.
+- `EVAL` registrado en `main.py`.
+- `CORPUS`: separación entre `review_queue.jsonl` (vista generada por el
+  proceso, solo lectura) y `review_decisions.jsonl` (worklist humana). `queue`
+  precarga pendientes y conserva decisiones, `include_children`, `index_parent`
+  y `notes` por `document_id`; `review` aplica solo `verified`/`rejected` y
+  refresca la cola. Los aprobados automáticos no entran en la worklist. El
+  fichero único de la opción A queda como legado de migración.
+- Salidas en `results/output/default/EVAL/`: `pairs.jsonl`,
+  `review_pairs.csv`, `review_pairs.jsonl`, `annotation_key.json`,
+  `annotation_template.csv`, `rubric.md`, `automatic.jsonl`, `manifest.json`,
+  `report.json`, `report.md` y `report_pairs.csv`.
+
+### Cambiado
+
+- `EVAL` regenerado con 60 pares ciegos y métricas automáticas; la evaluación
+  humana con dos evaluadores queda pendiente.
+- Informe automático: A/B con 2,083/2,583 recursos recomendados,
+  829,98/1474,63 caracteres de respuesta, 0/1,983 evidencias declaradas y
+  5,007/10,412 s de latencia. B: 10 respuestas con 18 citas sin respaldo; A:
+  0 violaciones de evidencia y 0 respuestas sin medida de ayuda.
+- `CORPUS`: la selección por defecto incluye también
+  `needs_child_extraction` e `index_child_documents_only`; así entran
+  `JUST-001` y `SAN-001` sin configuraciones específicas por fuente.
+  `--dry-run` → 15 fuentes del manifiesto + `WEB-001` = 16.
+- `requirements.txt`: eliminado `pathlib` (es de la biblioteca estándar; el
+  paquete de PyPI no es necesario).
+- `CORPUS` cerrado sobre 16 fuentes: 32 documentos, 26 indexables y 16
+  decisiones humanas, sin pendientes. `JUST-001` se aprobó con cinco PDF
+  hijos; `SAN-001` con dos; `SAN-002-doc-002` quedó fuera por duplicado exacto.
+- `INDEX` regenerado: 26 documentos → 1192 fragmentos → 1192 vectores.
+- `RAG` regenerado: 60/60 respuestas, 0 fallos; 119 citas (101 respaldadas y
+  18 sin respaldo en 10 respuestas).
+- `review_decisions.jsonl` compactado: la worklist omite preview, prioridad,
+  tipo/tamaño, candidatos y metadatos de provenance; ese detalle queda en
+  `review_queue.jsonl` y `documents.jsonl`.
+- Tests: **78 passed**.
+
+## [0.5.0] — 2026-11-28
+
+### Añadido
+
+- `sources/index/`: proceso `INDEX` con pasos `prepare`, `embed` y `build`.
+  - `chunker.py`: troceado por artículo/disposición para textos legales y
+    ventana deslizante (~450 tokens / 80 de solape) para el resto.
+  - `index.py`: filtrado por `index_eligible`, embeddings con
+    `mxbai-embed-large` vía Ollama, caché por hash de contenido, saneado de
+    líneas de puntos y reintento adaptativo si se agota el contexto.
+- `faiss.IndexFlatIP` sobre vectores normalizados (coseno).
+- `sources/rag/`: proceso `RAG` (condición B) con pasos `prepare` y `generate`.
+  - `retriever.py`: consulta del índice con el mismo modelo y preprocesado.
+  - `rag.py`: recuperación `top_k=4` de 40 candidatos, máximo 2 por documento,
+    prompt compartido con A, bloque documental y validación de citas.
+- `docs/index.md`, `docs/rag.md`, `tests/test_index.py` y `tests/test_rag.py`.
+- `docs/diary.md`: diario cronológico de acciones; `README.md`, `AGENTS.md` y
+  `docs/README.md` actualizados con el estado de `INDEX`/`RAG` y los enlaces a
+  `docs/paper/` y `docs/Reddit/`.
+- `params.index` y `params.rag` en `config.json` / `config_example.json`.
+- `INSTITUTIONAL_HEADER` exige citas verbatim con etiqueta `[DOC n]`.
+- `requirements.txt`: `faiss-cpu>=1.8`.
+- `CORPUS`: resolución de `WEB-001` (Observatorio Estatal) con
+  `index_parent: false` y el hijo `WEB-001-doc-002` (RD 752/2022).
+
+### Cambiado
+
+- `main.py`: registrados `INDEX` y `RAG`.
+- Estado del corpus: 14 fuentes, 23 documentos, 0 pendientes de revisión y
+  20 indexables.
+- `INDEX` ejecutado: 20 documentos → 993 fragmentos → 993 vectores (dim 1024,
+  0 fallos).
+- `RAG` ejecutado: 60/60 respuestas, 0 fallos; 109 citas (102 respaldadas,
+  7 sin respaldo en 6 respuestas, marcadas con política `keep`); contexto medio
+  de 7.674 caracteres y latencia media de 10,3 s.
+- Tests: **67 passed**.
+
 ## [0.4.0] — 2026-11-27
 
 ### Añadido

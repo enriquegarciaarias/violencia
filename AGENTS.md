@@ -33,9 +33,19 @@ sobre el patrón común heredado de **PSRI** y **SLIP**. Proporciona:
 - Corpus RAG (`sources/corpus/`, proceso `CORPUS`): descarga de fuentes del
   manifiesto v1.1, extracción HTML/PDF, detección de páginas padre y cola de
   revisión; no indexa.
-- **Estado (2026-11-27):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
-  v1.1 y `CORPUS` MVP P0 (13 fuentes; descarga, extracción y cola de revisión)
-  generados; `INDEX`, `RAG` (condición B) y `EVAL` pendientes.
+- Índice vectorial (`sources/index/`, proceso `INDEX`): troceado por
+  artículo/ventana, embeddings `mxbai-embed-large` y `faiss.IndexFlatIP`.
+- Condición B (`sources/rag/`, proceso `RAG`): recuperación `top_k=4` del
+  índice, prompt compartido con A y validación de citas (`grounding`).
+- Evaluación (`sources/eval/`, proceso `EVAL`): pares ciegos A/B, rúbrica
+  humana, métricas automáticas, acuerdo entre evaluadores y análisis pareado
+  (bootstrap, Wilcoxon y McNemar).
+- **Estado (2026-11-28):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
+  v1.1, `CORPUS` (16 fuentes, 32 documentos, 26 indexables, 0 pendientes),
+  `INDEX` (26 documentos → 1192 fragmentos → 1192 vectores), `RAG` (condición
+  B, 60/60 respuestas, 0 fallos) y `EVAL` (60 pares ciegos, métricas
+  automáticas e informe pareado; rúbrica humana pendiente) implementados y
+  ejecutados.
 - Configuración global en `config.json` (gitignorado; crear desde
   `config_example.json`) con opción de merge profundo de configuración por
   subject (`results/input/{subject}/config.json`).
@@ -59,11 +69,20 @@ violencia/
 ├── CHANGELOG.md                          # historial de cambios
 ├── docs/
 │   ├── README.md
+│   ├── diary.md                  # diario cronológico de acciones
 │   ├── dataset.md
 │   ├── baseline.md
 │   ├── corpus.md
+│   ├── index.md
+│   ├── rag.md
+│   ├── eval.md
 │   ├── rag_sources_review.md
 │   ├── metodologia.md
+│   ├── hipotesis.md
+│   ├── paper/
+│   │   └── main.md              # borrador del artículo científico
+│   ├── Reddit/
+│   │   └── peticionReddit.md    # propuesta de acceso a datos de Reddit
 │   └── pipeline.md
 ├── sources/
 │   ├── __init__.py
@@ -92,9 +111,20 @@ violencia/
 │   │   ├── fetch.py             # descarga HTTP con reintentos y límites
 │   │   ├── extract.py           # extracción HTML/PDF y enlaces
 │   │   └── corpus.py            # proceso CORPUS (fetch/extract/queue/review)
-│   └── rag/
+│   ├── index/
+│   │   ├── __init__.py
+│   │   ├── chunker.py           # troceado por artículo / ventana
+│   │   └── index.py             # proceso INDEX (prepare/embed/build)
+│   ├── rag/
+│   │   ├── __init__.py
+│   │   ├── build_manifest.py    # construye y valida el manifiesto RAG v1.1
+│   │   ├── retriever.py         # consulta del índice FAISS
+│   │   └── rag.py               # proceso RAG (condición B: prepare/generate)
+│   └── eval/
 │       ├── __init__.py
-│       └── build_manifest.py    # construye y valida el manifiesto RAG v1.1
+│       ├── rubric.py            # rúbrica, pares ciegos y métricas
+│       ├── stats.py             # bootstrap, Wilcoxon, McNemar, kappa
+│       └── evaluate.py          # proceso EVAL (prepare/score/report)
 ├── results/
 │   ├── input/{subject}/         # Entrada por investigación
 │   │   ├── config.json          # Config específica del subject (merge profundo sobre la global)
@@ -108,6 +138,9 @@ violencia/
     ├── test_ingest.py
     ├── test_baseline.py
     ├── test_corpus.py
+    ├── test_index.py
+    ├── test_rag.py
+    ├── test_eval.py
     └── test_rag_manifest.py
 ```
 
@@ -162,8 +195,8 @@ El corpus RAG se configura en `params.corpus`:
   "manifest_path": null,
   "source_ids": [],
   "select_priorities": ["P0"],
-  "select_content_statuses": ["needs_content_review"],
-  "select_index_policies": ["index_after_content_review"],
+  "select_content_statuses": ["needs_content_review", "needs_child_extraction"],
+  "select_index_policies": ["index_after_content_review", "index_child_documents_only"],
   "select_corpus_tiers": ["institutional_primary"],
   "limit": null,
   "timeout": 30.0,
@@ -173,14 +206,41 @@ El corpus RAG se configura en `params.corpus`:
   "max_bytes": 20000000,
   "min_content_chars": 500,
   "user_agent": "violencia-corpus/0.1 (research; corpus extraction)",
-  "review_decisions": "review_decisions.jsonl"
+  "review_queue": "review_queue.jsonl",
+  "review_decisions": "review_decisions.jsonl",
+  "extra_sources": "extra_sources.jsonl",
+  "extra_sources_resolved": "sources_extra.jsonl",
+  "duplicates": "duplicates.jsonl",
+  "max_child_depth": 3
 }
 ```
 
-Por defecto selecciona las 13 fuentes P0 con `needs_content_review` e
-`index_after_content_review`. `JUST-001`, `SAN-001` y las fuentes con
-`needs_child_extraction` quedan fuera de la primera pasada. Ver
-`docs/corpus.md`.
+Por defecto selecciona las 15 fuentes P0 institucionales con
+`needs_content_review` o `needs_child_extraction` y con
+`index_after_content_review` o `index_child_documents_only`; así entran
+también `JUST-001` y `SAN-001`. No hay configuración específica por fuente:
+la regla de selección es general. Ver `docs/corpus.md`.
+
+La evaluación se configura en `params.eval`:
+
+```json
+{
+  "scores": ["scores.csv"],
+  "discover_scores": true,
+  "seed": 20261128,
+  "blind": true,
+  "bootstrap_samples": 2000,
+  "confidence_level": 0.95,
+  "expected_raters": 2,
+  "limit": null
+}
+```
+
+`scores` admite una ruta o una lista; las relativas se resuelven dentro de
+`results/output/{subject}/EVAL/`. Con `discover_scores` se buscan
+`scores*.csv` y `annotations*.csv`. `blind` controla el orden ciego de las
+opciones A/B y `seed` fija tanto ese orden como los bootstrap. Ver
+`docs/eval.md`.
 
 ---
 
@@ -200,6 +260,8 @@ Flags:
 - `--limit`: máximo de elementos a procesar (pruebas de humo).
 - `--force`: recalcular artefactos aunque el fingerprint coincida.
 - `--dry-run`: resolver configuración y rutas sin ejecutar.
+- `--url`: URL de una fuente nueva para `CORPUS` (repetible); se guarda en
+  `extra_sources.jsonl` y se resuelve como fuente `WEB-###`.
 
 ### Ingesta del corpus
 
@@ -257,19 +319,124 @@ python main.py --proc CORPUS --subject default --step review
 Salidas en `results/output/{subject}/CORPUS/`: `sources.jsonl`,
 `fetch.jsonl`, `documents.jsonl`, `review_queue.jsonl`,
 `review_decisions.jsonl`, `failed.jsonl`, `review_errors.jsonl` y
-`manifest.json`. El proceso no indexa; deja documentos revisables. La revisión
-manual se aplica con `review_decisions.jsonl`. Detalle en `docs/corpus.md`.
+`manifest.json`. El proceso no indexa; deja documentos revisables.
+`review_queue.jsonl` es la vista generada (solo lectura) con pendientes,
+comprobaciones y `child_candidates`. `review_decisions.jsonl` es la worklist
+humana: solo documentos que requieren acción humana o que ya tienen decisión
+humana, con ficha compacta (`document_id`, `source_id`, `title`, URL,
+`review_flags`, `decision`, `notes`, `include_children` e `index_parent`); el
+detalle vive en `review_queue.jsonl`/`documents.jsonl`. Detalle en
+`docs/corpus.md`.
 
-**Estado actual (2026-11-27):** 13/13 fuentes P0 descargadas y extraídas, 0
-fallos de descarga/extracción y 13 documentos; 10 siguen en `review_queue.jsonl`
-y 3 están verificados (`BOE-001`, `BOE-002`, `CM-001`). Solo `BOE-001` y
-`BOE-002` son indexables; `CM-001` es un directorio y no se indexa como
-documento único. `review_decisions.jsonl` contiene los 13 `document_id`
-(3 `verified`, 5 `needs_content_review` y 5 `needs_child_extraction`) e incluye
-`source_url`, `final_url` y `raw_file` para comprobar el contenido. El
-`content_status` del manifiesto de fuentes sigue siendo independiente de esta
-revisión operativa. Se añadió `trafilatura` para extraer contenido principal y
-`pymupdf` (con `pdftotext` como fallback) para PDF.
+**Estado actual (2026-11-28):** 16 fuentes (15 del manifiesto + `WEB-001`
+manual) descargadas y extraídas, 0 fallos y **32 documentos** (16 fuentes + 16
+hijos); **26 indexables** y **0 pendientes**. `review_queue.jsonl` está vacío;
+`review_decisions.jsonl` tiene 16 filas con decisiones humanas.
+`JUST-001` se aprobó con cinco PDF hijos; `SAN-001` con dos PDF hijos
+(`SAN-001-doc-002` y `SAN-001-doc-003`); `SAN-002-doc-002` quedó fuera por
+duplicado exacto de `SAN-001-doc-002`. `WEB-001-doc-001` (Observatorio Estatal) se aprueba
+como página de menú (`index_parent: false`) y solo materializa su hijo
+`WEB-001-doc-002` (RD 752/2022); `c1`/`c2` se omiten porque ya están como
+`BOE-001`/`BOE-005`. La extracción de hijos se pide en la misma fila con
+`include_children` (`c1`, `c2`… o URL); los hijos heredan la decisión del
+padre (`decision_inherited_from`) y se guardan en
+`raw/{source_id}/children/{document_id}/`. Se añadió `trafilatura` para
+contenido principal y `pymupdf` (con `pdftotext` como fallback) para PDF. Ver
+`docs/corpus.md`.
+
+### Índice vectorial (`INDEX`)
+
+```bash
+# Ver selección y nº de fragmentos sin calcular embeddings
+python main.py --proc INDEX --subject default --dry-run
+
+# Pipeline completo: prepare -> embed -> build
+python main.py --proc INDEX --subject default
+
+# Reanudar desde un paso
+python main.py --proc INDEX --subject default --step prepare
+python main.py --proc INDEX --subject default --step embed
+python main.py --proc INDEX --subject default --step build
+```
+
+Consume solo documentos con `index_eligible = true` de
+`CORPUS/documents.jsonl`. Trocea por artículo los textos legales
+(`source_type = legislation`) y con ventana de ~450 tokens / 80 de solape el
+resto; vectoriza con `defaults.llm.embedding_model` (`mxbai-embed-large`) vía
+Ollama, con caché por hash de contenido, y construye un `faiss.IndexFlatIP`
+(coseno). Salidas en `results/output/{subject}/INDEX/`: `chunks.jsonl`,
+`embeddings.npy`, `chunk_ids.json`, `index.faiss`, `index.json`,
+`embedding_cache.jsonl`, `failed.jsonl` y `manifest.json`. Configuración en
+`params.index`. Detalle en `docs/index.md`.
+
+**Estado actual (2026-11-28):** 26 documentos indexables → **1192 fragmentos**
+→ **1192 vectores** (dim 1024, `faiss_flat_ip`, coseno), **0 fallos**. Los
+índices de PDF con líneas de puntos se sanean antes de vectorizar y, si se
+agota el contexto, el texto se parte y se promedia. `RAG` (B) y `EVAL` ya
+consumen este índice.
+
+### Condición B — RAG
+
+```bash
+# Congelar prompts de B (recupera fragmentos, no llama al LLM)
+python main.py --proc RAG --subject default --step prepare
+
+# Generar respuestas (reanudable)
+python main.py --proc RAG --subject default --step generate
+
+# Prueba de humo / forzar
+python main.py --proc RAG --subject default --step generate --limit 2
+python main.py --proc RAG --subject default --step generate --force
+```
+
+Reutiliza `SYSTEM_PROMPT` y `SCHEMA_BLOCK` de A; B solo inserta
+`INSTITUTIONAL_HEADER` + fragmentos antes del esquema. Recupera `top_k=4` de
+`candidate_k=40` candidatos, con máximo 2 fragmentos por documento. La consulta
+es la cabeza + cola del relato (≤4000 caracteres) y el contexto se limita a
+9000 caracteres. Cada cita de `supporting_evidence` se valida contra los
+fragmentos recuperados (`grounding`): se marca `ungrounded_evidence` si no es
+un excerpt verbatim ni una paráfrasis con ≥0.8 de solape. Política
+`keep` o `clear_ungrounded`. Salidas en `results/output/{subject}/RAG/`:
+`prompts.jsonl`, `responses.jsonl`, `failed.jsonl` y `manifest.json`.
+Configuración en `params.rag`. Detalle en `docs/rag.md`.
+
+**Estado actual (2026-11-28):** 60/60 respuestas, 0 fallos y 0 fallbacks
+sobre el índice de 1192 vectores; 57 generadas y 3 reutilizadas; 119 citas
+(101 respaldadas, 18 sin respaldo en 10 respuestas, marcadas con `keep`),
+contexto medio de 7.920 caracteres y latencia media de 10,41 s. Tests
+globales: **78 passed**.
+
+### Evaluación pareada — EVAL
+
+```bash
+# Pares ciegos, rúbrica, plantilla y métricas automáticas
+python main.py --proc EVAL --subject default --step prepare
+
+# Procesar puntuaciones humanas (scores.csv o scores_<rater>.csv)
+python main.py --proc EVAL --subject default --step score
+
+# Informe pareado A/B
+python main.py --proc EVAL --subject default --step report
+```
+
+`EVAL` no llama al LLM. Empareja A y B por `post_id`, oculta el orden de las
+opciones con una semilla fija (`annotation_key.json` guarda la clave), genera
+`review_pairs.csv`, `annotation_template.csv` y `rubric.md`, y calcula
+métricas automáticas. Con las anotaciones humanas calcula acuerdo entre
+evaluadores, diferencias pareadas, intervalos bootstrap, Wilcoxon/McNemar y
+resultados por categoría. Sin `scores.csv` el proceso omite `score` y genera un
+informe solo automático. Configuración en `params.eval`; detalle en
+`docs/eval.md`.
+
+Salidas en `results/output/{subject}/EVAL/`: `pairs.jsonl`,
+`review_pairs.csv`, `review_pairs.jsonl`, `annotation_key.json`,
+`annotation_template.csv`, `rubric.md`, `automatic.jsonl`,
+`scores_normalized.jsonl`, `agreement.json`, `report.json`, `report.md`,
+`report_pairs.csv` y `manifest.json`.
+
+**Estado actual (2026-11-28):** 60 pares ciegos y `report.md` automático
+regenerados con las respuestas B del índice de 1192 vectores; la rúbrica
+humana con dos evaluadores está pendiente (`human.available = false`).
 
 ---
 
@@ -297,7 +464,9 @@ junto con `SESSION_STATE.md` como contexto inicial al agente.
 
 Cuando modifiques código, configuración o flujos, **actualiza `AGENTS.md` y
 `SESSION_STATE.md`** al terminar la sesión para mantener la memoria
-sincronizada.
+sincronizada. Añade también una entrada breve en `docs/diary.md` con la acción,
+el comando y el resultado; es el registro cronológico de acciones, no un
+duplicado de `CHANGELOG.md`.
 
 ---
 
@@ -326,16 +495,21 @@ sincronizada.
   (`SCHEMA_VERSION = "2"`).
 - **Invariancia del prompt:** A y B comparten `SYSTEM_PROMPT` y `SCHEMA_BLOCK`;
   B solo inserta `INSTITUTIONAL_HEADER` + fragmentos antes del esquema. El
-  bloque B permite una medida general claramente marcada si los documentos no
-  respaldan una recomendación y exige indicar el ámbito territorial, sin
-  presentar recursos autonómicos o locales como nacionales. Verificado por
-  tests.
+  bloque B exige citas verbatim con etiqueta `[DOC n]`, permite una medida
+  general claramente marcada si los documentos no respaldan una recomendación y
+  exige indicar el ámbito territorial, sin presentar recursos autonómicos o
+  locales como nacionales. Verificado por tests.
 - En A no hay documentos: `supporting_evidence` debe ser `[]`. Si el modelo lo
   rellena, se marca `evidence_policy_violation` y se conserva el original
   (`keep`, por defecto); con `clear` se vacía solo la respuesta normalizada.
-- Ejecución completa: 60/60 respuestas, 0 fallos, 0 violaciones de evidencia;
+- En B cada cita se valida contra los fragmentos recuperados: se quita la
+  etiqueta `[DOC n]`, se normaliza y se exige substring verbatim o ≥0.8 de
+  solape de palabras. Las citas no respaldadas se marcan en
+  `ungrounded_evidence`; con `clear_ungrounded` se vacían solo esas.
+- Ejecución completa A: 60/60 respuestas, 0 fallos, 0 violaciones de evidencia;
   todas con al menos una medida de ayuda; latencia media 5,0 s (~5 min);
-  ningún fallback. Pendiente evaluación y condición B.
+  ningún fallback. Ejecución B: 60/60 con `top_k=4`, 0 fallos; pendiente
+  evaluación pareada.
 - Copia de archivo en
   `results/output/default/BASELINE/frozen/A_no_rag_v2_20261126/` con
   `SHA256SUMS`; no editar.
@@ -437,6 +611,225 @@ sincronizada.
 
 ---
 
+## 8bis. Cierre de sesión (2026-11-28) — revisión de hijos y semántica de `verified`
+
+### Qué salió bien
+
+- Corregido un fallo de diseño: `verified` decía «aprobado» pero
+  `_index_eligible()` descartaba en silencio las páginas de directorio, así que
+  `CM-001` estaba verificado y **no** entraba en el corpus. Ahora `verified`
+  significa «el contenido entra»; solo bloquean `index_policy`, `corpus_tier` y
+  la ausencia de texto.
+- `review_decisions.jsonl` es el único fichero manual: una decisión puede pedir
+  hijos con `include_children` (`c1`, `c2`… de `review_queue.jsonl`, URL u
+  objeto). Sin fichero nuevo ni decisiones duplicadas.
+- `IG-003` resuelto: PDF español de 2024 descargado como
+  `IG-003-doc-002` (61 páginas, 172.253 caracteres, `pymupdf`) con
+  `parent_document_id`, `document_url`, `document_level: "child"` y herencia
+  de metadatos de la fuente. Las 16 traducciones quedan excluidas por ser
+  variantes de idioma de la misma guía.
+- `index_parent: false` permite aprobar la página sin indexar su menú
+  (`index_scope: "children_only"`).
+- La revisión ya no es silenciosa: `manifest.json` guarda
+  `steps.review.index_eligible` y `steps.review.warnings`, y el log imprime qué
+  documentos quedan indexables.
+- Tests: **37 passed** (2 nuevos de hijos/cola de candidatos y 1 de aviso).
+
+### Qué falló o requirió corrección
+
+- La semántica anterior obligaba a editar dos ficheros para un solo caso y no
+  documentaba que un directorio verificado no se indexaba.
+- `include_children` no recorre enlaces solo: es una selección manual
+  (deliberado, para no indexar 17 PDFs casi idénticos ni menús).
+- `IG-003-doc-002` (172.253 caracteres) y `BOE-005` necesitan troceado antes de
+  `INDEX`.
+
+### Próximos pasos
+
+1. Revisar los 9 pendientes restantes de `review_queue.jsonl`.
+2. Usar `include_children` para `SAN-002` (protocolo PDF del SNS), `GC-001`,
+   `IG-001`, `IG-004` y `CM-001` cuando el contenido sustantivo sea un hijo.
+3. Definir el troceado (por derecho/artículo) para `BOE-001`, `BOE-002`,
+   `BOE-005` e `IG-003-doc-002` antes de `INDEX`.
+4. Corregir la normalización de enlaces de `GC-001`.
+5. `INDEX` solo con `index_eligible=true`; después `RAG` (B) y `EVAL`.
+
+---
+
+## 8ter. Ampliación (2026-11-28) — hijos anidados y alta manual de fuentes
+
+### Hijos anidados
+
+- `include_children` funciona en cualquier documento, incluido un hijo: se
+  admiten cadenas fuente → hijo → nieto con `max_child_depth` (3 por defecto);
+  al superarlo se registra el motivo en `review_errors.jsonl`.
+- La materialización itera **hasta punto fijo**, así que el orden de las líneas
+  de `review_decisions.jsonl` no importa (una decisión sobre un hijo que aún no
+  existe se aplica cuando su padre lo crea).
+- La herencia de decisión también es un punto fijo: el nieto hereda del hijo,
+  que hereda del padre.
+- Cada hijo guarda `parent_document_id` y `root_document_id`.
+- Los candidatos de un hijo HTML salen solo de enlaces del mismo dominio
+  (`same_domain`); antes el fallback ofrecía enlaces externos.
+
+### Fuentes nuevas sin padre
+
+- `extra_sources.jsonl` (operador, solo URL) + `--url` (repetible) →
+  `sources_extra.jsonl` con fuentes sintéticas `WEB-001`, `WEB-002`…
+- Metadatos conservadores: P1, `needs_content_review`,
+  `index_after_content_review`, `geographic_scope: unknown_verify` (flag
+  `scope_unverified`), `origin: manual_intake`.
+- `corpus_tier` institucional **solo** si el dominio ya es institucional en el
+  manifiesto; si no, `complementary_third_sector` (no indexable por defecto).
+- Dedupe por **URL normalizada** (ignora esquema `http`/`https`, barra final y
+  fragmento `#…`) contra el manifiesto, contra los documentos e hijos ya
+  descargados y entre entradas; los IDs asignados se conservan entre ejecuciones
+  (borrar una entrada no renumera las demás).
+- En una sola línea: `python main.py --proc CORPUS --subject default --dry-run --url https://…`
+  (sin continuaciones con `\`).
+
+### Validación de duplicados
+
+`_known_corpus_urls` compara contra `source_url` del manifiesto y contra
+`document_url`/`final_url` de `documents.jsonl`. Así, pegar la URL de un PDF que
+ya entró como hijo (`IG-003-doc-002`) se rechaza con
+`ya está en el corpus (documento: IG-003-doc-002)` en vez de crear un `WEB-###`
+duplicado.
+- Se resuelven al inicio de cada ejecución, así que `--step fetch` también las
+  incluye. `--dry-run --url …` registra sin descargar.
+- **No** se escribe en `review_decisions.jsonl`: ese fichero sigue siendo el
+  registro de decisiones humanas sobre documentos existentes.
+
+Tests: **52** (2 nuevos de anidamiento/profundidad, 5 de intake, 1 de baja de
+fuente, 6 de duplicados por contenido y 1 de flag `scope_unverified`).
+
+### Duplicados por contenido
+
+- Se detectan por texto, no por URL: Jaccard sobre shingles de 5 palabras,
+  umbral 0,85, mínimo 400 caracteres y descarte si una versión tiene menos del
+  60 % del texto de la otra (resumen). Hash exacto como atajo.
+- Hijo duplicado en `include_children` → `not_materialized` (se descarta tras
+  comparar). Documentos ya existentes duplicados → `not_indexed`, uno canónico
+  y el otro con `duplicate_of` e `index_eligible: false` (sin borrar nada).
+- Canónico: fuente del manifiesto antes que `WEB-###`, padre antes que hijo, no
+  rechazado, mayor prioridad y `document_id` como desempate.
+- Reporte: `duplicates.jsonl`, `steps.review.duplicates` y `warnings`. Real:
+  `BOE-001` vs `BOE-005` dan 0,11; la misma norma en PDF y HTML, 0,92-0,94.
+- `_known_corpus_urls` ignora los documentos `WEB-###` al validar el intake:
+  así una fuente manual no se marca como duplicada de sí misma.
+
+### Baja de documentos y fuentes
+
+- **Quitar un documento** → `decision: reject` (traza conservada en
+  `documents.jsonl`; los hijos heredan el rechazo).
+- **Retirar una fuente añadida por error** → borrar su línea de
+  `extra_sources.jsonl`; el documento desaparece al reejecutar `extract`.
+- El fingerprint de `extract` incluye ahora los `source_ids` de la selección,
+  así que retirar una fuente rehace `documents.jsonl` sin `--force`.
+
+---
+
+## 8quater. Revisión con separación de responsabilidades (2026-11-28)
+
+- `review_queue.jsonl` lo genera el proceso y es **solo lectura**: pendientes,
+  flags, `suggested_checks`, `child_candidates` y `content_preview`.
+- `review_decisions.jsonl` es la **worklist humana** y el único fichero que
+  edita el operador: solo documentos que requieren acción humana o que ya
+  tienen una decisión humana; `pending`, `verified`/`rejected`, `notes`
+  opcionales, `include_children` e `index_parent`.
+- `queue` precarga pendientes en la worklist y conserva por `document_id` las
+  decisiones, `include_children`, `index_parent` y `notes`. Los aprobados
+  automáticamente no entran en la worklist. La worklist es compacta: no repite
+  preview, flags de extracción, candidatos ni metadatos de provenance; ese
+  detalle queda en `review_queue.jsonl` y `documents.jsonl`.
+- `review` aplica solo `verified`/`rejected`; las filas `pending` se conservan
+  sin tocar. Después refresca `review_queue.jsonl`. `historical` y `needs_*`
+  se aceptan al leer ficheros antiguos, pero el flujo actual no los genera.
+- `review_items.jsonl` (opción A) es solo legado de migración. Los archivos
+  antiguos están en `legacy/`; no se editan ni se usan para decidir.
+- Estado: 16 fuentes, 32 documentos, 26 indexables; `review_queue.jsonl` está
+  vacío y `review_decisions.jsonl` tiene 16 filas con decisiones humanas.
+- Tests: **78 passed**.
+
+---
+
+## 8quinquies. Cierre de sesión (2026-11-28) — corpus cerrado y B/EVAL regenerados
+
+### Qué salió bien
+
+- Se consolidó la **opción B** de revisión: `review_queue.jsonl` generado por
+  el proceso (solo lectura) y `review_decisions.jsonl` como worklist humana.
+  El operador decide `verified`/`rejected`, añade `notes` y `include_children`;
+  no mezcla decisiones automáticas con humanas.
+- La worklist se compactó tras comprobar que el formato inicial era demasiado
+  extenso: conserva `document_id`, `source_id`, `title`, URL, `review_flags`,
+  `decision`, `notes`, `include_children` e `index_parent`; el preview,
+  prioridad, tipo/tamaño, candidatos y provenance quedan en
+  `review_queue.jsonl`/`documents.jsonl`.
+- Se conservaron las 14 decisiones y los 10 `include_children` migrados de la
+  opción A; después se aprobaron `SAN-001` (dos PDF hijos) y `JUST-001` (cinco
+  PDF hijos). `CORPUS` queda en **32 documentos, 26 indexables y 0 pendientes**.
+- `SAN-002-doc-002` se detectó como duplicado exacto de `SAN-001-doc-002` y no
+  se indexa. `JUST-002-doc-003` sigue sin materializarse por duplicado del 89 %.
+- `INDEX` regenerado: **26 documentos → 1192 fragmentos → 1192 vectores**, 0
+  fallos. Los embeddings previos se reutilizaron desde caché.
+- `RAG` regenerado: **60/60 respuestas**, 0 fallos (57 generadas, 3
+  reutilizadas), 119 citas (101 respaldadas; 18 sin respaldo en 10 respuestas),
+  contexto medio de 7.920 caracteres y latencia media de 10,41 s.
+- `EVAL` regenerado: 60 pares ciegos e informe automático con las respuestas B
+  del índice nuevo; la rúbrica humana sigue pendiente.
+- Tests: **78 passed**.
+
+### Qué falló o requirió corrección
+
+- La opción A (`review_items.jsonl`) mezclaba cola y decisiones en un fichero
+  de ~99 KB; se revirtió a la opción B y se migró el contenido sin perder
+  decisiones.
+- El primer formato de `review_decisions.jsonl` repetía demasiado detalle; se
+  compactó a ~9 KB y se dejó el detalle en la cola y en `documents.jsonl`.
+- `JUST-001-doc-001` se quedó inicialmente en `pending` aunque ya tenía cinco
+  `include_children`; por eso `review` no materializó sus hijos. Se corrigió
+  cambiando solo la decisión a `verified`.
+- Tras ampliar el corpus, `RAG` y `EVAL` quedaron obsoletos hasta regenerarlos
+  con el índice de 1192 vectores. Esto ya se hizo.
+- Persisten avisos de páginas de directorio aprobadas sin hijos
+  (`CM-001-doc-001`, `GC-001-doc-001`, `IG-001-doc-001`): se indexa el texto de
+  la página, no un documento hijo.
+- Las citas sin respaldo de B subieron de 7 (6 respuestas) a 18 (10 respuestas)
+  con el corpus ampliado; quedan marcadas con la política `keep` para la
+  revisión humana.
+- Siguen pendientes la rúbrica humana, la validación ética/procedencia del
+  dataset y la normalización de enlaces malformados de `GC-001`.
+
+### Estructura, configuración y flujos
+
+- `sources/corpus/corpus.py`: `queue` escribe `review_queue.jsonl` y
+  `review_decisions.jsonl`; `review` aplica solo decisiones finales, conserva
+  `pending` y refresca la cola. La worklist se genera con
+  `build_review_decisions` y metadatos mínimos (`_decision_metadata`).
+- `params.corpus`: `review_queue` y `review_decisions` son las rutas activas;
+  `review_items` queda solo como nombre legado para migración. Los ficheros
+  antiguos están en `CORPUS/legacy/`.
+- Flujo operativo: `queue` → editar `review_decisions.jsonl` → `review` →
+  `INDEX` → `RAG` (`prepare`/`generate`) → `EVAL` (`prepare`/`report`).
+  Cualquier cambio en el corpus obliga a rehacer `INDEX`, `RAG` y `EVAL`.
+- No hay cambios de directorios ni de orden de módulos. Las salidas nuevas son
+  `review_queue.jsonl` (generada) y `review_decisions.jsonl` (humana); el
+  antiguo `review_items.jsonl` no está activo.
+- Los cambios de esta sesión siguen **sin commit** en el árbol de trabajo.
+
+### Próximos pasos
+
+1. Aplicar la rúbrica humana de `EVAL` con dos evaluadores independientes.
+2. Cerrar la validación ética y de procedencia del dataset con UNED.
+3. Resolver `HOUS-002`/`HEALTH-002` y la normalización de enlaces de `GC-001`.
+4. Decidir si las páginas de directorio `CM-001`, `GC-001` e `IG-001` deben
+   extraer hijos o mantenerse indexadas como página.
+5. Si el corpus vuelve a cambiar, repetir `INDEX`, `RAG` y `EVAL`; no reutilizar
+   resultados de un índice anterior.
+
+---
+
 ## 9. Cierre de sesión (2026-11-26)
 
 ### Qué salió bien
@@ -508,23 +901,31 @@ sincronizada.
 
 ## 10. Pendiente
 
-1. Evaluar la condición A (rúbrica: pertinencia, ayuda, seguridad,
-   fundamentación, trazabilidad y errores).
+1. Aplicar la rúbrica humana de `EVAL` (pertinencia, ayuda, seguridad,
+   fundamentación, trazabilidad y errores) con dos evaluadores independientes;
+   el proceso y el informe automático ya están preparados.
 2. Cerrar la validación ética y de procedencia del dataset con UNED.
 3. Manifiesto v1.1 de fuentes RAG generado y validado; quedan huecos explícitos
    y la revisión de contenido de las fuentes (ver `docs/rag_sources_review.md`).
-4. Revisar los 10 documentos pendientes de `CORPUS/review_queue.jsonl` y
-   editar `CORPUS/review_decisions.jsonl`, cambiando a `verified` solo los
-   aprobados; `BOE-001`, `BOE-002` y `CM-001` ya están verificados. Empezar por
-   `BOE-005` (texto legal grande; extraer por artículos), `SAN-002`, `GC-001`
-   y los que tienen `pdf_child_links_detected` o `regional_or_local_scope`.
-5. Añadir extracción de documentos hijos (PDF de `SAN-002`, directorios de
-   `JUST-001` y `SAN-001`) y resolver `HOUS-002`/`HEALTH-002`.
+4. `CORPUS/review_decisions.jsonl` no tiene pendientes (2026-11-28): 16
+   decisiones humanas, 32 documentos y 26 indexables; `WEB-001` resuelto con
+   `index_parent: false` + hijo RD 752/2022; `SAN-001` y `JUST-001` resueltos
+   con sus PDF hijos.
+5. Resolver `HOUS-002`/`HEALTH-002` y aplicar la rúbrica humana de `EVAL`.
 6. Corregir la normalización de enlaces malformados en `GC-001`
    (`href="https:www.boe.es/..."`).
-7. Implementar `INDEX` (solo documentos con `index_eligible=true`; embeddings
-   multilingües + FAISS).
-8. Implementar `RAG` (condición B) reutilizando el prompt de A + bloque
-   documental.
-9. Implementar `EVAL` (rúbrica, métricas y análisis pareado A/B).
-10. Ampliar tests y documentación de los nuevos procesos.
+7. Troceado implementado en `INDEX` (`sources/index/chunker.py`): por artículo
+   para los textos legales y ventana de ~450 tokens / 80 de solape para el
+   resto (`docs/index.md`).
+8. `INDEX` implementado y ejecutado (`prepare -> embed -> build`): solo
+   documentos con `index_eligible=true`, `mxbai-embed-large` vía Ollama con
+   caché y `faiss.IndexFlatIP`; 26 documentos → 1192 fragmentos.
+9. `RAG` (condición B) implementado y ejecutado (`prepare -> generate`):
+   recuperación `top_k=4` de 40 candidatos, máximo 2 por documento, prompt
+   compartido con A y validación de citas (`grounding`). Detalle en
+   `docs/rag.md`; 60/60 respuestas con 119 citas (101 respaldadas).
+10. `EVAL` implementado y ejecutado (`prepare -> report`): 60 pares ciegos,
+    rúbrica, plantilla, métricas automáticas y análisis pareado con
+    bootstrap/Wilcoxon/McNemar. Detalle en `docs/eval.md`; falta aplicar la
+    rúbrica humana.
+11. Ampliar tests y documentación de los nuevos procesos: **78 passed**.
