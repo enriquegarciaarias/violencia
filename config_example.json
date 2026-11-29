@@ -128,7 +128,8 @@
             "checkpoint_every": 25,
             "normalize_embeddings": true,
             "top_k": 4,
-            "index_type": "faiss_flat_ip"
+            "index_type": "faiss_flat_ip",
+            "article_filters": {}
         },
         "rag": {
             "condition": "B_with_rag",
@@ -150,7 +151,60 @@
             "retrieval_timeout": 60.0,
             "retrieval_max_retries": 2,
             "supporting_evidence_policy": "keep",
-            "grounding_min_overlap": 0.8
+            "grounding_min_overlap": 0.8,
+            "domain_routing": {
+                "enabled": true,
+                "max_domains": 2,
+                "reserve_slots": 1,
+                "domains": {
+                    "housing": {
+                        "patterns": [
+                            "\\bshelter\\w*\\b",
+                            "\\brefug\\w*\\b",
+                            "\\bhomeless\\b",
+                            "\\bhousing\\b",
+                            "\\bevict\\w*\\b",
+                            "\\baccommodation\\b",
+                            "\\blandlord\\b",
+                            "\\btenant\\b",
+                            "\\brent(?:ing|ed)?\\b",
+                            "\\bmortgage\\b",
+                            "\\blease\\b",
+                            "\\bsafe house\\b",
+                            "\\bplace to stay\\b",
+                            "\\bnowhere to go\\b",
+                            "\\bcan(?:'|no)?t afford\\b",
+                            "\\bfinancial (?:help|support|assistance|aid)\\b",
+                            "\\bmoney for\\b"
+                        ],
+                        "support_domains": [
+                            "housing_assistance",
+                            "emergency_accommodation"
+                        ]
+                    },
+                    "health": {
+                        "patterns": [
+                            "\\brape\\w*\\b",
+                            "\\bsexual(?:ly)? assault\\w*\\b",
+                            "\\bsexual(?:ly)? abus\\w*\\b",
+                            "\\bhospital\\w*\\b",
+                            "\\bmedical\\b",
+                            "\\binjur\\w*\\b",
+                            "\\bemergency room\\b",
+                            "\\bclinic\\b",
+                            "\\bsti\\b",
+                            "\\bstd\\b",
+                            "\\bmorning after\\b",
+                            "\\bplan b\\b",
+                            "\\bforensic\\w*\\b"
+                        ],
+                        "support_domains": [
+                            "urgent_healthcare",
+                            "injury_documentation"
+                        ]
+                    }
+                }
+            }
         },
         "eval": {
             "scores": [

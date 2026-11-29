@@ -39,9 +39,16 @@ _LEGAL_FIELD = "article_number"
 
 
 def is_legal(document: dict[str, Any]) -> bool:
-    """Indica si el documento debe trocearse por artículo."""
+    """Indica si el documento debe trocearse por artículo.
+
+    Acepta la familia ``legislation*`` completa: además de ``legislation``,
+    el manifiesto usa ``legislation_and_programme`` para normas que además
+    despliegan un programa (p. ej. el Plan Estatal de Vivienda), y esas
+    también se estructuran por artículos.
+    """
     fields = {str(item) for item in (document.get("extract_fields") or [])}
-    return document.get("source_type") == "legislation" or _LEGAL_FIELD in fields
+    source_type = str(document.get("source_type") or "").strip().lower()
+    return source_type.startswith("legislation") or _LEGAL_FIELD in fields
 
 
 def chunk_document(

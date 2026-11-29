@@ -7,9 +7,9 @@
 Esqueleto base del proyecto **violencia**, construido sobre el patrón común
 heredado de los proyectos **PSRI** y **SLIP**.
 
-**Estado (2026-11-28):** `INGEST`, `BASELINE` (condición A),
-`CORPUS` (16 fuentes, 32 documentos, 26 indexables, 0 pendientes),
-`INDEX` (26 documentos → 1192 fragmentos → 1192 vectores),
+**Estado (2026-11-29):** `INGEST`, `BASELINE` (condición A),
+`CORPUS` (18 fuentes, 34 documentos, 28 indexables, 0 pendientes),
+`INDEX` (28 documentos → 1206 fragmentos → 1206 vectores),
 `RAG` (condición B, 60/60 respuestas, 0 fallos) y `EVAL` (60 pares ciegos,
 métricas automáticas e informe pareado; rúbrica humana pendiente) ejecutados.
 El diario cronológico de acciones está en [docs/diary.md](docs/diary.md).
@@ -41,8 +41,9 @@ proyecto del grupo. Incluye:
   (`review_queue.jsonl`) y worklist humana (`review_decisions.jsonl`).
 - `sources/index/` — proceso `INDEX`: troceado por artículo/ventana,
   embeddings con `mxbai-embed-large` y `faiss.IndexFlatIP` (coseno).
-- `sources/rag/` — proceso `RAG` (condición B): recuperación `top_k=4`,
-  prompt compartido con A y validación de citas (`grounding`).
+- `sources/rag/` — proceso `RAG` (condición B): recuperación `top_k=4` con
+  enrutado por dominio de necesidad, prompt compartido con A y validación de
+  citas (`grounding`).
 - `sources/eval/` — proceso `EVAL`: pares ciegos A/B, rúbrica humana,
   métricas automáticas, acuerdo entre evaluadores y análisis pareado
   (bootstrap, Wilcoxon y McNemar).
@@ -194,14 +195,21 @@ python main.py --proc RAG --subject default --step generate --limit 2
 Recupera `top_k=4` fragmentos del índice para cada relato (40 candidatos, máximo
 2 por documento), monta el bloque documental y reutiliza el prompt y esquema de
 A. Valida cada cita de `supporting_evidence` contra los fragmentos recuperados.
+El **enrutado por dominio de necesidad** (`params.rag.domain_routing`) detecta
+con léxico si el relato declara una necesidad de vivienda o de atención
+sanitaria urgente y reserva un hueco del contexto con el mejor fragmento de ese
+dominio, buscado con la consulta del propio relato y filtrado por
+`support_domain`; los huecos restantes se rellenan con la selección global. Con
+`enabled: false` la condición B vuelve a ser la recuperación plana anterior.
 Salidas en `results/output/{subject}/RAG/`: `prompts.jsonl`,
 `responses.jsonl`, `failed.jsonl` y `manifest.json`. Detalle en
 [docs/rag.md](docs/rag.md).
 
-**Estado (2026-11-28):** 60/60 respuestas, 0 fallos con el índice de 1192
-vectores; 57 generadas y 3 reutilizadas; 119 citas (101 respaldadas, 18 sin
-respaldo en 10 respuestas), contexto medio de 7.920 caracteres y latencia media
-de 10,41 s.
+**Estado (2026-11-29):** 60/60 respuestas, 0 fallos con el índice de 1206
+vectores y enrutado por dominio (`retrieval_version = 2`); 17 generadas y 43
+reutilizadas (solo cambia el contexto de los 17 relatos con dominio: `HOUS-001`
+en 10 y `HEALTH-002` en 9); 117 citas (99 respaldadas, 18 sin respaldo en 12
+respuestas), contexto medio de 7.784 caracteres y latencia media de 10,52 s.
 
 ### 9. Evaluación pareada — EVAL
 
@@ -297,7 +305,8 @@ violencia/
 │   ├── rag/
 │   │   ├── __init__.py
 │   │   ├── build_manifest.py    # manifiesto v1.1 de fuentes
-│   │   ├── retriever.py         # consulta del índice FAISS
+│   │   ├── retriever.py         # consulta del índice FAISS (filtro por dominio)
+│   │   ├── domain_routing.py    # enrutado por dominio de necesidad (B)
 │   │   └── rag.py               # proceso RAG (condición B)
 │   └── eval/
 │       ├── __init__.py

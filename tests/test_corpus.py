@@ -120,6 +120,37 @@ def test_extract_html_removes_head_and_scripts_and_absolutizes_links():
     assert links["https://otro.example/x"]["same_domain"] is False
 
 
+def test_extract_html_repairs_scheme_without_slashes():
+    """``href="https:www.x"`` no debe convertirse en una URL del dominio base."""
+    markup = '<a href="https:www.boe.es/buscar/act.php?id=BOE-A-1997-11304">BOE</a>'
+    result = extract_html(markup, "https://web.guardiacivil.es/es/tramites/denuncias/index.html")
+    urls = [link["url"] for link in result["links"]]
+    assert urls == ["https://www.boe.es/buscar/act.php?id=BOE-A-1997-11304"]
+    assert result["links"][0]["same_domain"] is False
+
+
+def test_extract_html_repairs_single_slash_scheme_and_bare_host():
+    markup = (
+        '<a href="https:/www.boe.es/a">uno</a>'
+        '<a href="http:www.example.org/b">dos</a>'
+        '<a href="www.ejemplo.es/c">tres</a>'
+    )
+    result = extract_html(markup, "https://example.org/base/")
+    urls = sorted(link["url"] for link in result["links"])
+    assert urls == [
+        "http://www.example.org/b",
+        "https://www.boe.es/a",
+        "https://www.ejemplo.es/c",
+    ]
+    assert all(link["same_domain"] is False for link in result["links"])
+
+
+def test_extract_html_drops_links_without_host():
+    markup = '<a href="http:">sin host</a><a href="/ok">relativo</a>'
+    result = extract_html(markup, "https://example.org/base/")
+    assert [link["url"] for link in result["links"]] == ["https://example.org/ok"]
+
+
 def test_build_document_preserves_document_title_and_review_state():
     source = _record("IG-001")
     fetch_row = {

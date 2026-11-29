@@ -569,3 +569,24 @@ ciegos por relato, una rúbrica y una plantilla de anotación larga
 (`pair_id`, `rater`, `option`, …), valida las puntuaciones, calcula acuerdo
 entre evaluadores y aplica bootstrap, Wilcoxon y McNemar. El detalle operativo
 está en [eval.md](eval.md).
+
+## Decisión de recuperación implementada (2026-11-29)
+
+El principio de no ponderar la recuperación por la frecuencia de categorías del
+dataset se mantiene: la consulta sigue siendo el texto original del relato y no
+se usan `category_group` ni la distribución del dataset como señal.
+
+Lo que sí se añadió es un **enrutado por dominio de necesidad**, porque la
+recuperación plana dejaba fuera documentos específicos: `HOUS-001` y
+`HEALTH-002` estaban en el índice y **0 de 60** relatos los recibían, mientras un
+protocolo largo y genérico copiaba los cuatro huecos del contexto. El enrutado
+detecta con un léxico (inglés/español, configurable) si el relato declara una
+necesidad de vivienda o de atención clínica urgente y reserva **un** hueco con
+el fragmento de ese dominio más próximo a la consulta de ese relato; los demás
+huecos se llenan con la recuperación global. La decisión responde, por tanto, a
+la necesidad expresada en cada caso individual, no a la categoría del dataset.
+
+Con los 60 relatos actuales el enrutado reserva huecos en 17 de 60 prompts
+(`HOUS-001` 10, `HEALTH-002` 9). Es ablatable
+(`params.rag.domain_routing.enabled: false` restaura la recuperación plana) y su
+detalle operativo está en [rag.md](rag.md).

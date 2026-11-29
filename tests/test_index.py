@@ -6,11 +6,15 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from sources.index.chunker import chunk_document, is_legal
 from sources.index.index import (
     DEFAULTS,
+    _normalize_article_filters,
+    _parse_article_selection,
     _paths,
+    _prepare_fingerprint,
     _run_build,
     _run_embed,
     _run_prepare,
@@ -72,10 +76,29 @@ def _write_jsonl(path: Path, rows: list[dict]) -> None:
     )
 
 
+def _legal_document(document_id: str = "L-doc-001", **overrides):
+    content = (
+        "Artículo 1. Objeto.\n" + "Contenido del artículo uno. " * 8 + "\n\n"
+        "Artículo 2. Personas beneficiarias.\n"
+        + "Contenido del artículo dos. " * 8
+        + "\n\n"
+        "Artículo 3. Cuantía.\n" + "Contenido del artículo tres. " * 8 + "\n"
+    )
+    return _document(
+        document_id,
+        content,
+        source_type="legislation_and_programme",
+        extract_fields=["article_number"],
+        **overrides,
+    )
+
+
 def test_is_legal_detects_legislation_and_article_fields():
     assert is_legal({"source_type": "legislation"}) is True
+    assert is_legal({"source_type": "legislation_and_programme"}) is True
     assert is_legal({"extract_fields": ["article_number"]}) is True
     assert is_legal({"source_type": "government_guidance", "extract_fields": []}) is False
+    assert is_legal({"source_type": "non_legislation"}) is False
 
 
 def test_chunk_legal_document_by_article_and_preserve_metadata():
@@ -166,6 +189,79 @@ def test_run_prepare_writes_chunks_and_is_idempotent(tmp_path):
     assert len(again) == len(chunks)
     # Reutiliza: no reescribe el paso.
     assert manifest["steps"]["prepare"]["generated_at"] == first_generated
+
+
+def test_parse_article_selection_expands_ranges_and_normalizes():
+    assert _parse_article_selection(["124-127", "132 bis"]) == [
+        "124",
+        "125",
+        "126",
+        "127",
+        "132 bis",
+    ]
+    assert _parse_article_selection("7") == ["7"]
+    assert _parse_article_selection(["", " "]) == []
+    with pytest.raises(ValueError, match="Rango de artículos invertido"):
+        _parse_article_selection(["9-3"])
+    with pytest.raises(ValueError):
+        _parse_article_selection(12)
+
+
+def test_normalize_article_filters_validates_sources():
+    assert _normalize_article_filters({}) == {}
+    assert _normalize_article_filters(None) == {}
+    assert _normalize_article_filters({"HOUS-001": ["124-125"]}) == {
+        "HOUS-001": ["124", "125"]
+    }
+    with pytest.raises(ValueError):
+        _normalize_article_filters({" ": ["1"]})
+    with pytest.raises(ValueError):
+        _normalize_article_filters({"HOUS-001": []})
+
+
+def test_prepare_fingerprint_depends_on_article_filters():
+    cfg = _cfg()
+    cfg["article_filters"] = {}
+    baseline = _prepare_fingerprint("hash", ["A-doc-001"], cfg)
+    cfg["article_filters"] = {"A": ["1"]}
+    assert _prepare_fingerprint("hash", ["A-doc-001"], cfg) != baseline
+
+
+def test_run_prepare_applies_article_filter(tmp_path):
+    paths = _paths_for(tmp_path)
+    cfg = _cfg(chunk_tokens=100, overlap_tokens=0, article_filters={"L": ["2"]})
+    manifest: dict = {}
+
+    chunks = _run_prepare(
+        paths,
+        cfg,
+        manifest,
+        documents=[_legal_document()],
+        documents_sha256="hash",
+        force=False,
+    )
+
+    assert {chunk["article_number"] for chunk in chunks} == {"2"}
+    assert paths["chunks"].is_file()
+    step = manifest["steps"]["prepare"]
+    assert step["chunks"] == len(chunks) == 1
+    assert step["per_document"][0]["article_filter"] == ["2"]
+
+
+def test_run_prepare_article_filter_without_matches_raises(tmp_path):
+    paths = _paths_for(tmp_path)
+    cfg = _cfg(chunk_tokens=100, overlap_tokens=0, article_filters={"L": ["99"]})
+
+    with pytest.raises(ValueError, match="no dejó ningún fragmento"):
+        _run_prepare(
+            paths,
+            cfg,
+            {},
+            documents=[_legal_document()],
+            documents_sha256="hash",
+            force=False,
+        )
+    assert not paths["chunks"].exists()
 
 
 def test_run_embed_caches_and_reuses_vectors(tmp_path, monkeypatch):

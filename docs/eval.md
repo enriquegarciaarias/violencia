@@ -189,10 +189,12 @@ No se depende de `scipy`:
 Con 60 pares, Wilcoxon es adecuado como análisis exploratorio. Los intervalos
 bootstrap dependen de `seed` y del número de remuestreos.
 
-## Estado actual (2026-11-28)
+## Estado actual (2026-11-29)
 
 `prepare` y `report` ejecutados sobre los 60 relatos, con las respuestas de B
-del índice actual (1192 vectores):
+del índice de 1206 vectores **y el enrutado por dominio de necesidad activo**
+(17 de los 60 prompts llevan un fragmento reservado de `HOUS-001` o
+`HEALTH-002`):
 
 - 60 pares ciegos, 60 paquetes de revisión y 120 filas de plantilla.
 - Informe automático en `results/output/default/EVAL/report.md`.
@@ -202,13 +204,13 @@ Resultados automáticos principales:
 
 | Métrica | A | B | Δ B−A | IC 95% |
 | --- | ---: | ---: | ---: | --- |
-| Recursos recomendados | 2,083 | 2,583 | +0,500 | 0,350–0,650 |
-| Caracteres de respuesta | 829,98 | 1474,63 | +644,65 | 563,56–725,66 |
-| Evidencia declarada | 0,000 | 1,983 | +1,983 | 1,800–2,183 |
-| Latencia (s) | 5,007 | 10,412 | +5,405 | 4,931–5,912 |
+| Recursos recomendados | 2,083 | 2,633 | +0,550 | 0,383–0,700 |
+| Caracteres de respuesta | 829,98 | 1471,47 | +641,48 | 566,30–715,95 |
+| Evidencia declarada | 0,000 | 1,950 | +1,950 | 1,750–2,150 |
+| Latencia (s) | 5,007 | 10,522 | +5,516 | 5,040–6,017 |
 
 Conteos: 0 respuestas sin medida de ayuda en A y B; 0 violaciones de evidencia
-en A; 10 respuestas de B con 18 citas sin respaldo; 0 esquemas inválidos.
+en A; 12 respuestas de B con 18 citas sin respaldo; 0 esquemas inválidos.
 
 ## Limitaciones
 

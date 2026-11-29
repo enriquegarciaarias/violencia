@@ -103,3 +103,54 @@ Formato: `## YYYY-MM-DD` y viñetas `- **Acción** — comando → resultado.`
   (humana), sin cambios de directorios ni de orden de módulos, y que el flujo
   obliga a rehacer `INDEX`, `RAG` y `EVAL` si cambia el corpus. Tests:
   **78 passed**.
+
+## 2026-11-29
+
+- **Normalización de enlaces malformados (GC-001)** — `_normalize_links` ahora
+  repara `https:www…`, `https:/www…` y hosts sin esquema antes de `urljoin`.
+  El fallo no generaba `https:www.boe.es` sino una URL inexistente dentro de
+  `web.guardiacivil.es` marcada `same_domain: True`; además quedaba fuera del
+  artefacto porque el enlace estaba en la posición 243 y `documents.jsonl`
+  guarda `links[:200]`. Añadidos 3 tests; `extract_html` recupera
+  `https://www.boe.es/buscar/act.php?id=BOE-A-1997-11304` como externo.
+- **`HEALTH-002` resuelto** — manifiesto: prioridad `P0` e `index_policy`
+  `index_child_documents_only`; `review_decisions.jsonl` con `verified`,
+  `index_parent: false` e `include_children` a la hoja informativa
+  `BVCM050737.pdf`. `python main.py --proc CORPUS --subject default --step
+  review` → `HEALTH-002-doc-002` (PDF, 3.647 caracteres, ámbito Comunidad de
+  Madrid). Corpus: 33 documentos, 27 indexables, 0 pendientes.
+- **`HOUS-002` documentado como hueco** — verificado que DERA es estadística
+  agregada por CCAA y que la página descriptiva solo ofrece 19 PDF de
+  2017/2018: no se indexa para no introducir contenido desactualizado. La
+  cobertura de vivienda debe venir de `HOUS-001` (P1, aún no descargada).
+- **Procedencia del manifiesto** — `new_record` y `EMPTY_RECORD` usan
+  `NEW_RECORD_CHECK_DATE` (2026-11-27) en vez de `date.today()`: reconstruir el
+  manifiesto ya no finge haber reverificado URLs.
+- **`HOUS-001` incorporado filtrado a arts. 124-131** — el RD 326/2026 tiene
+  358.515 caracteres y 158 artículos; indexarlo completo habría metido ~309
+  fragmentos de política general de vivienda. Nueva opción
+  `params.index.article_filters` (`{"HOUS-001": ["124-131"]}`) y `is_legal`
+  acepta `legislation_and_programme`. `python main.py --proc CORPUS --subject
+  default --step fetch` + `--step review` + `python main.py --proc INDEX
+  --subject default` → 28 documentos, 1206 fragmentos, 1206 vectores,
+  `HOUS-001-doc-001` con 11 fragmentos.
+- **`RAG`/`EVAL` reejecutados sin cambios** — `--step generate` reutilizó 60/60
+  respuestas porque ninguna consulta recupera `HOUS-001` ni `HEALTH-002`;
+  `EVAL` regeneró los 60 pares. Tests: **86 passed**.
+- **Enrutado por dominio de necesidad en B** — se midió primero que ninguna
+  palanca de re-ranking bastaba: `max_per_document=1` + `max_src=2` → 1/60,
+  `max_src=1` → 3/60, banda de relevancia o `boost` por `category_group` →
+  0/60. El cuello era la consulta, no el corte. Añadido
+  `sources/rag/domain_routing.py` (léxico `housing`/`health` sobre el texto del
+  relato) y `Retriever.search(..., support_domains=...)`: cada dominio
+  detectado reserva un hueco con su mejor fragmento según la consulta del
+  propio relato. `python main.py --proc RAG --subject default --step prepare`
+  → 60 prompts, 17 con hueco de dominio (`HOUS-001` 10, `HEALTH-002` 9); los
+  otros 43 byte-idénticos.
+- **`RAG` regenerado con enrutado** —
+  `python main.py --proc RAG --subject default --step generate` → 17 generadas
+  y 43 reutilizadas, 0 fallos; 117 citas (99 respaldadas, 18 sin respaldo en 12
+  respuestas), contexto medio 7.784 caracteres y latencia media 10,52 s.
+- **`EVAL` regenerado** — `python main.py --proc EVAL --subject default` → 60
+  pares ciegos y informe automático (recursos 2,633 vs 2,083; evidencia 1,950
+  vs 0,000). Rúbrica humana pendiente. Tests: **98 passed**.

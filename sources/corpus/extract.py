@@ -184,18 +184,39 @@ def _clean_text(text: str) -> str:
     return text.strip()
 
 
+_SCHEME_NO_SLASHES = re.compile(r"^(https?):(?=[^/])", re.IGNORECASE)
+_SCHEME_ONE_SLASH = re.compile(r"^(https?):/(?=[^/])", re.IGNORECASE)
+_BARE_HOST = re.compile(r"^(www\.[a-z0-9-]+(?:\.[a-z0-9-]+)+)(?=[/?#]|$)", re.IGNORECASE)
+
+
+def _repair_href(href: str) -> str:
+    """Corrige esquemas mal formados que ``urljoin`` resolvería como ruta.
+
+    ``href="https:www.boe.es/..."`` (sin ``//``) hace que ``urljoin`` devuelva
+    ``https://<host-base>/.../www.boe.es/...``: una URL inexistente **dentro**
+    del dominio institucional, marcada además como ``same_domain``. Es el mismo
+    tipo de fallo que el proyecto intenta evitar (recurso que parece oficial y
+    no existe), así que se repara antes de resolver el enlace.
+    """
+    href = href.replace("\\", "/")
+    href = _SCHEME_NO_SLASHES.sub(r"\1://", href)
+    href = _SCHEME_ONE_SLASH.sub(r"\1://", href)
+    href = _BARE_HOST.sub(r"https://\1", href)
+    return href
+
+
 def _normalize_links(links: list[dict[str, str]], base_url: str) -> list[dict[str, Any]]:
     """Convierte enlaces relativos en absolutos y deduplica."""
     base_host = urlparse(base_url).hostname
     seen: set[str] = set()
     result: list[dict[str, Any]] = []
     for link in links:
-        href = html_lib.unescape((link.get("href") or "").strip())
+        href = _repair_href(html_lib.unescape((link.get("href") or "").strip()))
         if not href or href.startswith(("#", "javascript:", "mailto:", "tel:", "data:")):
             continue
         absolute = urljoin(base_url, href)
         parsed = urlparse(absolute)
-        if parsed.scheme not in {"http", "https"}:
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
             continue
         key = absolute.split("#", 1)[0]
         if key in seen:

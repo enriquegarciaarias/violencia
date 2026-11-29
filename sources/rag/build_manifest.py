@@ -25,6 +25,11 @@ from urllib.parse import urlparse
 from sources.ingest.categories import CATEGORY_ORIGINAL, CORE_GROUPS, group_for
 
 TODAY = date.today().isoformat()
+# Fecha de verificación de las fuentes que se añaden desde código (``new_record``).
+# Se fija a propósito para que reconstruir el manifiesto no se convierta en una
+# reverificación ficticia de URLs: si se añaden fuentes nuevas, actualizar esta
+# constante (o pasar ``last_url_checked`` al registro).
+NEW_RECORD_CHECK_DATE = "2026-11-27"
 MANIFEST_VERSION = "1.1"
 
 VALID_GROUPS = set(CORE_GROUPS) | {"other"}
@@ -173,7 +178,7 @@ EMPTY_RECORD: dict[str, Any] = {
     "verification_note": None,
     "refresh_policy": None,
     "rag_use": None,
-    "last_url_checked": TODAY,
+    "last_url_checked": NEW_RECORD_CHECK_DATE,
     "last_content_verified": None,
     "document_version": None,
     "legal_reference": None,
@@ -360,7 +365,7 @@ def new_record(**kwargs: Any) -> dict[str, Any]:
     record = dict(EMPTY_RECORD)
     record.update(kwargs)
     record.setdefault("manifest_version", MANIFEST_VERSION)
-    record.setdefault("last_url_checked", TODAY)
+    record.setdefault("last_url_checked", NEW_RECORD_CHECK_DATE)
     if not record.get("dataset_context"):
         record["dataset_context"] = DATASET_CONTEXT
     if not record.get("dataset_revision"):
@@ -663,7 +668,7 @@ OVERRIDES: dict[str, dict[str, Any]] = {
     "HOUS-001": {
         "source_url": URL_FIXES["HOUS-001"],
         "acquisition_status": "verified_url",
-        "priority": "P1",
+        "priority": "P0",
         "geographic_scope": "national_framework_regional_management",
         "territory_notes": "marco estatal; ejecución autonómica",
         "legal_reference": "Real Decreto 326/2026",
@@ -672,10 +677,15 @@ OVERRIDES: dict[str, dict[str, Any]] = {
             "HTML/XML extraction; preserve article numbers; extract arts. 124-125 "
             "and related provisions"
         ),
+        "last_url_checked": "2026-11-29",
         "verification_note": (
-            "URL específica del BOE verificada el 2026-11-27; el artículo 124 "
-            "cubre víctimas de violencia de género, sexual, trata y explotación. "
-            "Extraer artículos 124-125."
+            "Verificado el 2026-11-29: el texto consolidado del BOE tiene 358.515 "
+            "caracteres y 158 artículos; los relevantes son la Sección 2.ª "
+            "«Ayuda a las víctimas de violencia de género…» (arts. 124-131, "
+            "11.681 caracteres). El artículo 124 cubre violencia de género, "
+            "sexual, trata y explotación. Se indexa solo esa sección con "
+            "params.index.article_filters para no meter ~300 fragmentos de "
+            "política general de vivienda en el índice."
         ),
         "rag_use": (
             "Explicar el marco y la ayuda habitacional; citar el artículo y no "
@@ -690,6 +700,21 @@ OVERRIDES: dict[str, dict[str, Any]] = {
         "content_status": "no_document_yet",
         "index_policy": "do_not_index",
         "review_required_before_ingest": True,
+        "last_url_checked": "2026-11-29",
+        "verification_note": (
+            "Verificado el 2026-11-29: DERA es una operación estadística (datos "
+            "agregados por CCAA), no un directorio de centros operativos. La "
+            "página 'Información descriptiva sobre recursos autonómicos' solo "
+            "ofrece 19 PDF por CCAA fechados en 2017/2018, por lo que no se "
+            "indexa: introduciría contenido desactualizado en el índice. Hueco "
+            "mantenido a propósito; la cobertura de vivienda debe venir de "
+            "HOUS-001 (marco estatal, arts. 124-125) y, si se necesita detalle "
+            "territorial, de un directorio autonómico concreto y vigente."
+        ),
+        "rag_use": (
+            "No usar como directorio de recursos. Solo referencia estadística "
+            "agregada por CCAA; nunca para afirmar que un centro concreto existe."
+        ),
     },
     "HEALTH-001": {
         "content_status": "alias_only",
@@ -703,9 +728,18 @@ OVERRIDES: dict[str, dict[str, Any]] = {
         "province": "Madrid",
         "municipality": "Madrid",
         "territory_notes": "ámbito autonómico de la Comunidad de Madrid",
+        "priority": "P0",
         "content_status": "needs_child_extraction",
-        "index_policy": "do_not_index",
+        "index_policy": "index_child_documents_only",
         "review_required_before_ingest": True,
+        "last_url_checked": "2026-11-29",
+        "verification_note": (
+            "Verificado el 2026-11-29: la página enlaza la hoja informativa "
+            "'Atención Sanitaria Urgente a Mujeres Víctimas de Violencia Sexual "
+            "Reciente' en http://gestiona3.madrid.org/bvirtual/BVCM050737.pdf. "
+            "Se indexa solo el hijo (index_parent: false): la página es el menú "
+            "de entrada y el PDF es el documento sustantivo."
+        ),
     },
     "CHILD-001": {
         "content_status": "alias_only",

@@ -51,8 +51,9 @@ El tamaño se expresa en **tokens** y se convierte a caracteres con
 
 Dos estrategias:
 
-- **`article`** (textos legales: `source_type = legislation` o
-  `extract_fields` con `article_number`): corta por `Artículo N.` y por
+- **`article`** (textos legales: `source_type` que empieza por `legislation`
+  —incluye `legislation_and_programme`— o `extract_fields` con
+  `article_number`): corta por `Artículo N.` y por
   `Disposición adicional/transitoria/derogatoria/final`. El preámbulo y la
   exposición de motivos se trocean con la ventana. Cada fragmento conserva
   `article_number` y `article_heading`.
@@ -65,6 +66,25 @@ Cada fragmento (`chunks.jsonl`) conserva la trazabilidad completa:
 `source_url`), `priority`, `corpus_tier`, `geographic_scope`, `category_group`,
 `support_domain`, `chunk_strategy`, `article_number`, `content`,
 `content_sha256`, `char_start`, `char_end` y `token_estimate`.
+
+### Selección de artículos (`article_filters`)
+
+Cuando el manifiesto declara un `document_selector` (por ejemplo «artículos
+124-125 y disposiciones relacionadas»), indexar la norma completa metería
+cientos de fragmentos ajenos en el índice y desplazaría los pertinentes en el
+`top_k`. `params.index.article_filters` recorta el resultado del troceado:
+
+```json
+"article_filters": { "HOUS-001": ["124-131"] }
+```
+
+- Se aplica **después** del troceado y **por `source_id`**; solo afecta a
+  documentos legales, que son los únicos con `article_number`.
+- Admite números sueltos y rangos (`"124-131"`, `"132 bis"`).
+- Si la selección no deja ningún fragmento, `prepare` **falla** en vez de
+  omitir el documento en silencio.
+- Entra en el `fingerprint` de `prepare` y el filtro aplicado se registra en
+  `manifest.json` (`steps.prepare.per_document[].article_filter`).
 
 ## Embeddings
 
@@ -114,23 +134,32 @@ En `results/output/{subject}/INDEX/`:
 
 Cada paso guarda un `fingerprint` reproducible en `manifest.json`:
 
-- `prepare`: hash de `documents.jsonl`, documentos seleccionados y parámetros
-  de troceado.
+- `prepare`: hash de `documents.jsonl`, documentos seleccionados, parámetros
+  de troceado y `article_filters`.
 - `embed`: hash de `chunks.jsonl`, modelo y normalización.
 - `build`: hash de `embeddings.npy`, `chunks.jsonl` y tipo de índice.
 
 Si el fingerprint coincide y la salida existe, el paso se reutiliza. `--force`
 lo recalcula.
 
-## Estado actual (2026-11-28)
+## Estado actual (2026-11-29)
 
-- **26 documentos indexables** de `CORPUS` → **1192 fragmentos** → **1192
-  vectores** (dimensión 1024), **0 fallos**.
+- **28 documentos indexables** de `CORPUS` → **1206 fragmentos** → **1206
+  vectores** (dimensión 1024), **0 fallos**; 1192 vectores reutilizados de
+  caché y 14 nuevos.
 - `index.faiss` con `IndexFlatIP` (coseno) y `chunks.jsonl` con trazabilidad
   por documento y artículo.
+- `HOUS-001` entra filtrado a los arts. 124-131 (11 fragmentos de 11.668
+  caracteres); sin el filtro habría aportado ~309 fragmentos de política
+  general de vivienda.
+- `HEALTH-002-doc-002` aporta 3 fragmentos (hoja de atención urgente a
+  violencia sexual reciente, Madrid).
 - Comprobación de recuperación: consultas sobre denuncia, 016, acreditación y
   derechos laborales devuelven fragmentos de `SAN-002`, `IG-001`, `IG-003`,
   `IG-004`, `BOE-001`, `BOE-002` y `BOE-005`, como se espera.
+- **Aviso:** ninguna de las 60 consultas de `RAG` recupera `HOUS-001` ni
+  `HEALTH-002`; en la práctica esos documentos no modifican la condición B
+  (ver `docs/rag.md`).
 
 ## Configuración
 
@@ -150,7 +179,8 @@ lo recalcula.
       "checkpoint_every": 25,
       "normalize_embeddings": true,
       "top_k": 4,
-      "index_type": "faiss_flat_ip"
+      "index_type": "faiss_flat_ip",
+      "article_filters": {}
     }
   }
 }
@@ -167,7 +197,7 @@ ruta absoluta.
   `chunks.jsonl`.
 - No hay detección de idioma ni OCR: los PDF escaneados sin texto no llegan a
   `INDEX` porque `CORPUS` no los marca como indexables.
-- El índice es exacto y plano; con este corpus (1192 fragmentos) no hace
+- El índice es exacto y plano; con este corpus (1206 fragmentos) no hace
   falta IVF/HNSW.
 - `RAG` (condición B) y `EVAL` ya consumen este índice. La rúbrica humana de
   `EVAL` sigue pendiente.

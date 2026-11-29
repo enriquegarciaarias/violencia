@@ -42,6 +42,7 @@ from sources.common.paths import (
 )
 from sources.common.provenance import environment_snapshot, sha256_file, sha256_json, utc_now
 from sources.common.utils import sha256 as sha256_text
+from sources.rag import domain_routing
 from sources.rag.retriever import Retriever
 
 DEFAULTS: dict[str, Any] = {
@@ -66,10 +67,11 @@ DEFAULTS: dict[str, Any] = {
     "retrieval_max_retries": 2,
     "supporting_evidence_policy": "keep",
     "grounding_min_overlap": 0.8,
+    "domain_routing": None,
 }
 
 STEPS: tuple[str, ...] = ("prepare", "generate")
-RETRIEVAL_VERSION = 1
+RETRIEVAL_VERSION = 2
 
 
 def _arg(name: str, default=None):
@@ -128,6 +130,7 @@ def _config() -> dict[str, Any]:
         raise ValueError("grounding_min_overlap debe estar entre 0 y 1.")
     if cfg.get("min_score") is not None:
         cfg["min_score"] = float(cfg["min_score"])
+    cfg["domain_routing"] = domain_routing.ensure_config(cfg.get("domain_routing"))
     return cfg
 
 
@@ -238,6 +241,7 @@ def _prepare_fingerprint(
             "max_query_chars": cfg["max_query_chars"],
             "max_context_chars": cfg["max_context_chars"],
             "embedding_model": cfg.get("embedding_model"),
+            "domain_routing": domain_routing.config_fingerprint(cfg["domain_routing"]),
             "limit": limit,
         }
     )
@@ -266,6 +270,7 @@ def _retrieval_record(chunk: dict[str, Any]) -> dict[str, Any]:
         "source_id": chunk.get("source_id"),
         "title": chunk.get("title"),
         "article_number": chunk.get("article_number"),
+        "support_domain": list(chunk.get("support_domain") or []),
         "geographic_scope": chunk.get("geographic_scope"),
         "url": chunk.get("url"),
     }
@@ -333,20 +338,42 @@ def _generate_context(
     retriever: Retriever,
     post_text: str,
     cfg: dict,
-) -> tuple[str, list[dict[str, Any]], str]:
+) -> tuple[str, list[dict[str, Any]], str, dict[str, Any]]:
     query = build_query(post_text, cfg["max_query_chars"])
     candidates = retriever.search(
         query,
         top_k=cfg["candidate_k"],
         min_score=cfg.get("min_score"),
     )
-    retrieved = select_diverse(
-        candidates,
-        top_k=cfg["top_k"],
-        max_per_document=cfg.get("max_per_document"),
-    )
+    routing_cfg = cfg["domain_routing"]
+    routing: dict[str, Any] = {"enabled": bool(routing_cfg["enabled"])}
+    if routing_cfg["enabled"]:
+        detected = domain_routing.detect_domains(post_text, routing_cfg)
+        domain_candidates: dict[str, list[dict[str, Any]]] = {}
+        for name in detected:
+            domain_candidates[name] = retriever.search(
+                query,
+                top_k=max(5, int(routing_cfg.get("reserve_slots", 1)) * 3),
+                support_domains=routing_cfg["domains"][name]["support_domains"],
+            )
+        retrieved, reservations = domain_routing.select_with_routing(
+            candidates,
+            detected=detected,
+            cfg=routing_cfg,
+            domain_candidates=domain_candidates,
+            top_k=cfg["top_k"],
+            max_per_document=cfg.get("max_per_document"),
+        )
+        routing["detected"] = detected
+        routing["reserved"] = reservations
+    else:
+        retrieved = select_diverse(
+            candidates,
+            top_k=cfg["top_k"],
+            max_per_document=cfg.get("max_per_document"),
+        )
     context = format_context(retrieved, cfg["max_context_chars"])
-    return query, retrieved, context
+    return query, retrieved, context, routing
 
 
 def _prepare(
@@ -365,6 +392,7 @@ def _prepare(
             "python main.py --proc INGEST --subject default"
         )
 
+    cfg["domain_routing"] = domain_routing.ensure_config(cfg.get("domain_routing"))
     fingerprint = _prepare_fingerprint(sample_path, paths["index_dir"], cfg, limit)
     previous = (manifest.get("steps", {}).get("prepare") or {}).get("fingerprint")
     if not force and paths["prompts"].exists() and previous == fingerprint:
@@ -387,10 +415,17 @@ def _prepare(
 
     prompts: list[dict[str, Any]] = []
     empty_retrieval = 0
+    routed_prompts = 0
     for post in posts:
-        query, retrieved, context = _generate_context(retriever, post["text"], cfg)
+        query, retrieved, context, routing = _generate_context(
+            retriever,
+            post["text"],
+            cfg,
+        )
         if not retrieved:
             empty_retrieval += 1
+        if routing.get("reserved"):
+            routed_prompts += 1
         messages = build_messages(post["text"], context or None)
         prompts.append(
             {
@@ -406,6 +441,7 @@ def _prepare(
                 "query_sha256": sha256_text(query),
                 "query_chars": len(query),
                 "retrieved": [_retrieval_record(chunk) for chunk in retrieved],
+                "domain_routing": routing,
                 "context": context,
                 "context_chars": len(context),
                 "context_sha256": sha256_text(context),
@@ -439,6 +475,14 @@ def _prepare(
         "max_query_chars": cfg["max_query_chars"],
         "max_context_chars": cfg["max_context_chars"],
         "empty_retrieval": empty_retrieval,
+        "retrieval_version": RETRIEVAL_VERSION,
+        "domain_routing": {
+            "enabled": cfg["domain_routing"]["enabled"],
+            "max_domains": cfg["domain_routing"]["max_domains"],
+            "reserve_slots": cfg["domain_routing"]["reserve_slots"],
+            "domains": list(cfg["domain_routing"]["domains"]),
+            "prompts_with_reservation": routed_prompts,
+        },
         "system_prompt_sha256": sha256_text(SYSTEM_PROMPT),
         "schema_version": SCHEMA_VERSION,
     }
@@ -446,7 +490,8 @@ def _prepare(
         "info",
         logger,
         f"✅ prompts.jsonl: {len(prompts)} prompts de B con {cfg['top_k']} "
-        f"fragmentos cada uno ({empty_retrieval} sin recuperación).",
+        f"fragmentos cada uno ({empty_retrieval} sin recuperación, "
+        f"{routed_prompts} con hueco de dominio).",
     )
 
 
@@ -820,7 +865,10 @@ def run() -> None:
     manifest.setdefault("subject", _arg("subject"))
     manifest.setdefault("condition", cfg["condition"])
     manifest.setdefault("created_at", utc_now())
-    manifest["rag"] = cfg
+    manifest["rag"] = {
+        **{key: value for key, value in cfg.items() if key != "domain_routing"},
+        "domain_routing": domain_routing.config_fingerprint(cfg["domain_routing"]),
+    }
     manifest["provenance"] = environment_snapshot()
 
     steps = _selected_steps()

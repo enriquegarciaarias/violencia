@@ -24,20 +24,29 @@ manifiesto:
 `SAN-002`.
 
 A ellas se suma `WEB-001` (Observatorio Estatal), incorporada manualmente con
-`--url` / `extra_sources.jsonl`, hasta un total de 16 fuentes seleccionables.
-`HOUS-002` y `HEALTH-002` siguen siendo huecos explícitos. El tercer sector
-(`NETWORK-001`) no se incluye.
+`--url` / `extra_sources.jsonl`, y dos fuentes promovidas a P0 el 2026-11-29:
+`HEALTH-002` y `HOUS-001`. Total: 18 fuentes seleccionables. `HOUS-002` queda
+como hueco documentado: DERA es una operación estadística agregada por CCAA, no
+un directorio de centros, y la página descriptiva solo ofrece PDF por CCAA de
+2017/2018. El tercer sector (`NETWORK-001`) no se incluye.
 
-**Estado (2026-11-28):** 16 fuentes seleccionadas y descargadas (15 del
-manifiesto + `WEB-001`), 0 fallos y **32 documentos** en `documents.jsonl`.
-**26 documentos son indexables**. `review_queue.jsonl` está vacío;
-`review_decisions.jsonl` es la worklist humana, con 16 filas y todas las
-decisiones tomadas. `JUST-001` se aprobó con cinco PDF hijos y `SAN-001` con
-dos; `SAN-002-doc-002` quedó fuera por duplicado exacto. `WEB-001-doc-001`
-(menú del Observatorio) se aprueba con `index_parent: false` y solo se
-materializa su hijo `WEB-001-doc-002` (RD 752/2022). `IG-003-doc-001` también
-está verificado pero no se indexa porque su texto es un menú.
-`HOUS-002`/`HEALTH-002` siguen siendo huecos.
+**Estado (2026-11-29):** 18 fuentes seleccionadas y descargadas (15 del
+manifiesto + `WEB-001` + `HEALTH-002` + `HOUS-001`), 0 fallos y **34
+documentos** en `documents.jsonl`. **28 documentos son indexables**.
+`review_queue.jsonl` está vacío; `review_decisions.jsonl` es la worklist
+humana, con 18 filas y todas las decisiones tomadas. `JUST-001` se aprobó con
+cinco PDF hijos y `SAN-001` con dos; `SAN-002-doc-002` quedó fuera por
+duplicado exacto. `WEB-001-doc-001` (menú del Observatorio) se aprueba con
+`index_parent: false` y solo se materializa su hijo `WEB-001-doc-002` (RD
+752/2022). `IG-003-doc-001` también está verificado pero no se indexa porque su
+texto es un menú. `HEALTH-002-doc-002` (hoja informativa de atención urgente a
+violencia sexual reciente, Madrid) se indexa como hijo con
+`index_parent: false`. `HOUS-001-doc-001` (RD 326/2026, Plan Estatal de
+Vivienda) se indexa filtrado a los arts. 124-131 vía
+`params.index.article_filters`; el resto de la norma no entra.
+
+`INDEX` se regeneró (1206 fragmentos, 28 documentos). `RAG` no cambió: ninguna
+de las 60 consultas recupera `HOUS-001` ni `HEALTH-002` (ver `docs/rag.md`).
 
 ## Comandos
 

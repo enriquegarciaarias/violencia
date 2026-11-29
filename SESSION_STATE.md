@@ -1,11 +1,175 @@
 # violencia - Estado de Sesión
-**Fecha:** 2026-11-28
-**Última actualización:** `CORPUS` cerrado: `review_queue.jsonl` vacío y
-`review_decisions.jsonl` con 16 decisiones humanas; 16 fuentes, 32 documentos y
-26 indexables. `INDEX` 26 documentos → 1192 fragmentos → 1192 vectores.
-`RAG` regenerado: 60/60 respuestas y 119 citas (101 respaldadas). `EVAL`
-regenerado con 60 pares y métricas automáticas; la rúbrica humana sigue
-pendiente.
+**Fecha:** 2026-11-29
+**Última actualización:** enrutado por dominio de necesidad en la condición B
+(`sources/rag/domain_routing.py` + filtro `support_domain` en el retriever):
+**17 de los 60 prompts** llevan un fragmento reservado (`HOUS-001` 10,
+`HEALTH-002` 9) y los otros 43 quedan byte-idénticos. `RAG` regeneró 17
+respuestas (117 citas, 99 respaldadas) y `EVAL` los 60 pares. Antes del
+enrutado, `RAG` reutilizaba las 60 respuestas porque **0/60 consultas
+recuperaban las dos fuentes nuevas**. `CORPUS`: 18 fuentes, 34 documentos, 28
+indexables, 0 pendientes; `INDEX`: 1206 fragmentos/vectores. `HOUS-002` queda
+como hueco documentado.
+
+---
+
+## ✅ Sesión 2026-11-29 (bis) — enrutado por dominio de necesidad (condición B)
+
+### Qué salió bien
+
+- **Diagnóstico del 0/60.** Las dos fuentes nuevas estaban en el índice pero
+  fuera del `top_k=4`: en los 14 prompts donde entraban en el top-40, su mejor
+  fragmento quedaba entre los puestos 7 y 37, con 0,013–0,037 de coseno por
+  debajo del cuarto. La causa es estructural: `SAN-001` (248 fragmentos,
+  20,6 % del índice) es un protocolo largo que se parece «a todo».
+- **Se descartaron por medición** las palancas que no funcionan: diversidad por
+  fuente (`max_src=2` → 0/60; `max_src=1` → 3/60), `max_per_document=1` +
+  `max_src=2` (1/60), banda de relevancia (0/60), `boost` por `category_group`
+  (0/60, porque decenas de fragmentos comparten etiqueta) y `top_k` mayor
+  (`max_src=1` + `top_k=6` → 7/60, inflando el contexto).
+- **Solución: enrutado por dominio.** Léxico determinista sobre el texto del
+  relato (`housing`, `health`) + un hueco reservado por dominio, con el mejor
+  fragmento **de ese dominio según la consulta del propio relato**
+  (`Retriever.search(..., support_domains=[...])`, recorriendo el índice
+  completo para no perderlo fuera del top inicial). Los huecos restantes se
+  rellenan con la selección global.
+- **Resultado real:** 17/60 prompts con hueco reservado; `HOUS-001` 10 veces
+  (fragmentos 0226, 0227, 0230 y 0232 → arts. 124, 125, 126 y 128) y
+  `HEALTH-002` 9 veces; `HF0136` y `HF0247` activan los dos dominios. 43
+  prompts byte-idénticos a la ejecución anterior.
+- **La taxonomía decide bien.** Con todo el bloque de salud en
+  `support_domains`, `BOE-005` (`sexual_violence`, marco legal) se llevaba los
+  9 huecos; `HEALTH-002` no entraba. Se dejó `health` como **atención clínica
+  urgente** (`urgent_healthcare`, `injury_documentation`), que es su dominio
+  real.
+- **Ablación limpia:** `params.rag.domain_routing.enabled: false` devuelve la
+  condición B a la recuperación plana anterior (mismos `prompt_sha256`), así
+  que el diseño es reproducible con y sin enrutado.
+- `RETRIEVAL_VERSION = 2`; el fingerprint de `prepare` incluye el léxico
+  completo. Tests: **98 passed** (12 nuevos en
+  `tests/test_rag_domain_routing.py`).
+
+### Qué falló o requirió corrección
+
+- El primer diseño usaba una **consulta fija por dominio** (una frase en
+  español) como *fallback*: seleccionaba el mismo artículo de vivienda para
+  todos los relatos. Se sustituyó por la búsqueda filtrada con la consulta del
+  relato; además desaparece la consulta fija del `config.json`.
+- El manifiesto de `RAG` guardaba `cfg` completo y falló al serializar los
+  `re.Pattern` compilados (`TypeError: Objeto no serializable a JSON`). Ahora
+  guarda `domain_routing.config_fingerprint(...)` (serializable).
+- Las citas sin respaldo pasan de 18 en 10 respuestas a 18 en 12 respuestas;
+  contexto medio 7.784 caracteres (antes 7.920) y latencia media 10,52 s
+  (antes 10,41 s).
+- **Límite conocido:** el enrutado no filtra por ámbito territorial;
+  `HEALTH-002` es de la Comunidad de Madrid y puede entrar en relatos sin
+  ubicación. El bloque documental imprime `Ámbito:` y el encabezado exige
+  declararlo, así que la salvaguarda es textual.
+- El léxico es manual: 17/60 relatos declaran dominio. Un detector semántico o
+  la anotación de necesidad del diseño E1 lo sustituiría con ventaja.
+
+### Próximos pasos
+
+1. Aplicar la rúbrica humana de `EVAL` (dos evaluadores independientes).
+2. Pendiente heredado: `CM-001`, `GC-001`, `IG-001` (¿hijos o página?).
+3. Cerrar la validación ética y de procedencia del dataset con UNED.
+
+### Estado para reanudar
+
+- Comandos:
+  - `.venv/bin/python -m pytest -q` → 98 passed
+  - `python main.py --proc RAG --subject default --step prepare` → 60 prompts,
+    17 con hueco de dominio
+  - `python main.py --proc RAG --subject default --step generate` → reutiliza
+    las 60 (idempotente)
+  - `python main.py --proc EVAL --subject default` → 60 pares + informe
+- Copia de la condición B previa al enrutado:
+  `/tmp/opencode/rag_before_domain_routing/`.
+- No regenerar `review_decisions.jsonl` sin conservar las 18 decisiones.
+
+---
+
+## ✅ Sesión 2026-11-29 — enlaces malformados, vivienda y salud
+
+### Qué salió bien
+
+- **Bug de normalización corregido.** `href="https:www.boe.es/..."` no
+  producía `https:www.boe.es` (como decía la nota pendiente): `urljoin` lo
+  resolvía como ruta relativa y fabricaba
+  `https://web.guardiacivil.es/.../www.boe.es/buscar/act.php`, marcada
+  `same_domain: True`. Era peor que un enlace roto: una URL inexistente dentro
+  del dominio institucional. Ahora `_repair_href` repara `https:host`,
+  `https:/host` y hosts sin esquema, y se descartan URLs sin `hostname`.
+- **El artefacto lo ocultaba:** el enlace estaba en la posición 243 y
+  `documents.jsonl` guarda `links[:200]`, así que ni siquiera aparecía en
+  `documents.jsonl`. Tras el arreglo, `extract_html` devuelve
+  `https://www.boe.es/buscar/act.php?id=BOE-A-1997-11304` como externo (es el
+  RD 738/1997, que el manifiesto ya tiene como `BOE-006`, P1).
+- **`HEALTH-002` resuelto.** La página de la Comunidad de Madrid enlaza la hoja
+  informativa `BVCM050737.pdf` (PDF 1,6 MB, 3.647 caracteres extraídos). Se
+  materializa como `HEALTH-002-doc-002`, con `geographic_scope:
+  autonomous_community` (Madrid) e `index_parent: false`.
+- **`HOUS-001` incorporado filtrado.** El RD 326/2026 tiene 358.515 caracteres
+  y 158 artículos; indexarlo completo habría añadido ~309 fragmentos de
+  política general de vivienda (98 % ajenos) al `top_k`. Se añadió
+  `params.index.article_filters` (`{"HOUS-001": ["124-131"]}`), que deja **11
+  fragmentos** con la Sección 2.ª completa (ayuda a víctimas de violencia de
+  género, sexual, trata y explotación).
+- **`chunker.is_legal` reconoce la familia `legislation*`.** `HOUS-001` tenía
+  `source_type = legislation_and_programme` y se estaba troceando por ventana
+  (sin `article_number`), por lo que el filtro no podía aplicarse.
+- **`HOUS-002` cerrado como hueco documentado.** Verificado que DERA
+  (`recursos-autonomicos`) es una operación estadística de datos agregados por
+  CCAA, **no** un directorio de centros; la página "información descriptiva"
+  solo ofrece 19 PDF por CCAA de 2017/2018. Indexarlos habría metido contenido
+  desactualizado en el índice, que es justo el error `outdated` de la rúbrica.
+- **Procedencia del manifiesto.** Al regenerar, `date.today()` bumpeaba
+  `last_url_checked` de 13 registros definidos en código sin haber verificado
+  nada. Ahora `EMPTY_RECORD` y `new_record` usan `NEW_RECORD_CHECK_DATE`
+  (2026-11-27); solo `HOUS-001`, `HOUS-002` y `HEALTH-002` llevan 2026-11-29.
+- `INDEX`: 28 documentos → **1206 fragmentos → 1206 vectores**, 0 fallos
+  (1192 de caché, 14 nuevos). `EVAL`: 60 pares regenerados; el informe no
+  cambia porque las respuestas de B son idénticas.
+- Tests: **86 passed** (3 de reparación de enlaces, 5 de `article_filters` y
+  `is_legal`).
+
+### Qué falló o requirió corrección
+
+- **Hallazgo principal: las dos fuentes nuevas no se recuperan nunca.** 0 de
+  las 60 consultas de `RAG` devuelve fragmentos de `HOUS-001` o `HEALTH-002`,
+  así que la ampliación del corpus **no cambia la condición B**: `generate`
+  reutilizó 60/60 respuestas. El reparto de recuperación está dominado por
+  `SAN-001` (114 de 240 fragmentos recuperados; 248 fragmentos en el índice).
+  Si se quiere que estas fuentes influyan, hay que tocar la recuperación
+  (diversificación por documento, filtro o *boost* por dominio), no el corpus.
+  *Resuelto en la sesión bis con el enrutado por dominio de necesidad.*
+- `--step fetch` arrastra toda la cadena (`extract → queue → review`):
+  `extract` reescribe `documents.jsonl` solo con padres y los 16 hijos se
+  re-materializan. Comprobado contra copia de seguridad: **0 cambios** en los
+  documentos existentes y mismo conjunto de indexables. Se perdió el registro
+  `SAN-002-doc-002`, que era `duplicate_of` y no indexable: sin efecto.
+- El candidato real de `HEALTH-002` (`gestiona3.madrid.org`) no entra en
+  `child_candidates` porque el ranking prioriza el mismo dominio y corta a 60;
+  se pidió por URL explícita en `include_children`.
+- Primer intento de `INDEX`: subí los artículos 124-131 al filtro sin que el
+  troceador los etiquetara (`legislation_and_programme`) y `prepare` falló con
+  «no dejó ningún fragmento». El guard funciona como se esperaba.
+
+### Próximos pasos
+
+1. Aplicar la rúbrica humana de `EVAL`.
+2. Decidir si la no-recuperación de `HOUS-001`/`HEALTH-002` se corrige en el
+   recuperador (diversificación, filtro territorial) o se documenta como
+   resultado.
+3. Pendiente heredado: `CM-001`, `GC-001`, `IG-001` (¿hijos o página?).
+
+### Estado para reanudar
+
+- Comandos:
+  - `.venv/bin/python -m pytest -q` → 86 passed
+  - `python main.py --proc CORPUS --subject default --dry-run` → 18 fuentes
+  - `python main.py --proc INDEX --subject default` → 1206 fragmentos (fresco)
+- Copia de seguridad del corpus previo: `/tmp/opencode/corpus_backup/`.
+- No regenerar `review_decisions.jsonl` sin conservar las 18 decisiones.
 
 ---
 

@@ -65,6 +65,11 @@ DEFAULTS: dict[str, Any] = {
     "normalize_embeddings": True,
     "top_k": 4,
     "index_type": "faiss_flat_ip",
+    # Selección de artículos por fuente: {"HOUS-001": ["124-131"]}. Se aplica
+    # tras el troceado y solo tiene efecto en documentos legales, porque son los
+    # únicos que llevan ``article_number``. Sirve para cumplir el
+    # ``document_selector`` del manifiesto sin indexar normas completas.
+    "article_filters": {},
 }
 
 STEPS: tuple[str, ...] = ("prepare", "embed", "build")
@@ -88,6 +93,54 @@ def _arg(name: str, default=None):
     return getattr(args, name, default)
 
 
+def _parse_article_selection(values: Any) -> list[str]:
+    """Normaliza una selección de artículos a lista ordenada de números.
+
+    Acepta números sueltos y rangos: ``["124-131", "132 bis"]`` →
+    ``["124", "125", …, "131", "132 bis"]``. La comparación es textual porque
+    el troceador conserva el número tal como aparece en la norma
+    (``"124"``, ``"132 bis"``).
+    """
+    if isinstance(values, str):
+        values = [values]
+    if not isinstance(values, (list, tuple)):
+        raise ValueError("params.index.article_filters debe ser un objeto de listas.")
+    selection: set[str] = set()
+    for value in values:
+        text = str(value).strip()
+        if not text:
+            continue
+        match = re.fullmatch(r"(\d+)\s*-\s*(\d+)", text)
+        if match:
+            low, high = int(match.group(1)), int(match.group(2))
+            if low > high:
+                raise ValueError(f"Rango de artículos invertido: {text}.")
+            selection.update(str(number) for number in range(low, high + 1))
+        else:
+            selection.add(text)
+    return sorted(selection, key=lambda item: (len(item), item))
+
+
+def _normalize_article_filters(raw: Any) -> dict[str, list[str]]:
+    """Valida ``params.index.article_filters`` como fuente → artículos."""
+    if raw in (None, {}):
+        return {}
+    if not isinstance(raw, dict):
+        raise ValueError("params.index.article_filters debe ser un objeto JSON.")
+    filters: dict[str, list[str]] = {}
+    for source_id, values in raw.items():
+        name = str(source_id).strip()
+        if not name:
+            raise ValueError("params.index.article_filters tiene una fuente vacía.")
+        selection = _parse_article_selection(values)
+        if not selection:
+            raise ValueError(
+                f"params.index.article_filters['{name}'] no contiene artículos."
+            )
+        filters[name] = selection
+    return filters
+
+
 def _config() -> dict[str, Any]:
     """Combina defaults con ``params.index`` de la configuración."""
     params = getattr(processControl, "parms", None) or {}
@@ -107,6 +160,7 @@ def _config() -> dict[str, Any]:
     cfg["checkpoint_every"] = max(1, int(cfg["checkpoint_every"]))
     cfg["top_k"] = max(1, int(cfg["top_k"]))
     cfg["normalize_embeddings"] = bool(cfg["normalize_embeddings"])
+    cfg["article_filters"] = _normalize_article_filters(cfg.get("article_filters"))
 
     if cfg["chunk_tokens"] <= 0:
         raise ValueError("params.index.chunk_tokens debe ser > 0.")
@@ -208,6 +262,7 @@ def _prepare_fingerprint(
             "overlap_tokens": cfg["overlap_tokens"],
             "chars_per_token": cfg["chars_per_token"],
             "min_chunk_chars": cfg["min_chunk_chars"],
+            "article_filters": cfg.get("article_filters") or {},
         }
     )
 
@@ -281,6 +336,31 @@ def _run_prepare(
             chars_per_token=cfg["chars_per_token"],
             min_chunk_chars=cfg["min_chunk_chars"],
         )
+        article_filter = (cfg.get("article_filters") or {}).get(
+            str(document.get("source_id"))
+        )
+        if article_filter:
+            allowed = set(article_filter)
+            before = len(document_chunks)
+            document_chunks = [
+                chunk
+                for chunk in document_chunks
+                if str(chunk.get("article_number") or "") in allowed
+            ]
+            dropped = before - len(document_chunks)
+            if dropped:
+                writeLog(
+                    "info",
+                    logger,
+                    f"✂️  {document.get('document_id')}: {dropped} fragmentos "
+                    f"fuera de la selección de artículos {article_filter}",
+                )
+            if before and not document_chunks:
+                raise ValueError(
+                    f"{document.get('document_id')}: la selección de artículos "
+                    f"{article_filter} no dejó ningún fragmento; revisa "
+                    "params.index.article_filters."
+                )
         if not document_chunks:
             writeLog(
                 "warning",
@@ -296,6 +376,7 @@ def _run_prepare(
                 "content_chars": document.get("content_chars"),
                 "chunks": len(document_chunks),
                 "strategy": document_chunks[0].get("chunk_strategy"),
+                "article_filter": list(article_filter) if article_filter else None,
             }
         )
 

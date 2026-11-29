@@ -1,5 +1,81 @@
 # Changelog — violencia
 
+## [0.8.0] — 2026-11-29
+
+### Añadido
+
+- `sources/rag/domain_routing.py`: enrutado por dominio de necesidad para la
+  condición B. `detect_domains` busca un léxico configurable (`housing`,
+  `health`) en el texto del relato; por cada dominio detectado (máx. 2) se
+  reserva un hueco del contexto con el mejor fragmento de ese dominio y los
+  huecos restantes se rellenan con la selección global. Es una decisión
+  pre-registrada, auditable y ablatable
+  (`params.rag.domain_routing`, `enabled: false` reproduce la recuperación
+  plana anterior con los mismos `prompt_sha256`).
+- `Retriever.search(..., support_domains=[...])`: recuperación filtrada por
+  `support_domain` que recorre el índice completo cuando hay filtro, para no
+  perder el fragmento del dominio fuera del `top_k` inicial.
+- `params.rag.domain_routing` en `config_example.json`/`config.json` con los
+  léxicos de `housing` y `health`. `RETRIEVAL_VERSION = 2`.
+- 12 tests en `tests/test_rag_domain_routing.py` (validación de configuración,
+  detección, reserva de huecos, filtro del retriever, invariancia e
+  idempotencia del fingerprint). Total: **98 passed**.
+
+### Cambiado
+
+- `RAG`: cada prompt guarda `domain_routing` (`enabled`, `detected`,
+  `reserved`) y el `manifest.json` registra
+  `steps.prepare.domain_routing.prompts_with_reservation`. El fingerprint de
+  `prepare` incluye el léxico completo.
+- `RAG` regenerado: **17 de 60 prompts** cambian de contexto (`HOUS-001` en
+  10, `HEALTH-002` en 9; `HF0136` y `HF0247` con los dos); 43 quedan
+  byte-idénticos. 17 respuestas generadas y 43 reutilizadas: 117 citas (99
+  respaldadas, 18 sin respaldo en 12 respuestas), contexto medio de 7.784
+  caracteres y latencia media de 10,52 s.
+- `EVAL` regenerado con las respuestas nuevas: 60 pares ciegos y informe
+  automático (recursos 2,633 vs 2,083; evidencia 1,950 vs 0,000).
+
+### Corregido
+
+- `manifest.json` de `RAG` guardaba `cfg` con los `re.Pattern` compilados y
+  fallaba al serializar; ahora guarda `domain_routing.config_fingerprint(...)`.
+
+## [0.7.0] — 2026-11-29
+
+### Corregido
+
+- `sources/corpus/extract.py`: `_normalize_links` repara esquemas mal formados
+  (`https:host`, `https:/host`, `host` sin esquema) antes de `urljoin`. Antes,
+  `href="https:www.boe.es/..."` se resolvía como ruta relativa y producía una
+  URL inexistente **dentro** del dominio base, marcada `same_domain: True`.
+  También se descartan URLs resueltas sin `hostname`.
+- `sources/rag/build_manifest.py`: `EMPTY_RECORD` y `new_record` usan
+  `NEW_RECORD_CHECK_DATE` en lugar de `date.today()`, para que reconstruir el
+  manifiesto no actualice `last_url_checked` de fuentes no reverificadas.
+- `sources/index/chunker.py`: `is_legal` acepta toda la familia
+  `legislation*` (`legislation_and_programme`), no solo `legislation`.
+
+### Cambiado
+
+- Manifiesto v1.1: `HEALTH-002` y `HOUS-001` pasan a `P0`; `HEALTH-002` con
+  `index_policy: index_child_documents_only`; `HOUS-002` documenta en
+  `verification_note`/`rag_use` que DERA es estadística agregada y no un
+  directorio de centros.
+- Corpus: 18 fuentes, 34 documentos, 28 indexables, 0 pendientes
+  (`HEALTH-002-doc-002`, PDF de 3.647 caracteres, Madrid; `HOUS-001-doc-001`,
+  RD 326/2026 de 358.515 caracteres).
+- `INDEX`: 28 documentos → 1206 fragmentos → 1206 vectores (1192 de caché).
+- `RAG`: 60/60 respuestas reutilizadas; ninguna consulta recupera
+  `HOUS-001` ni `HEALTH-002`.
+
+### Añadido
+
+- `params.index.article_filters`: selección de artículos por `source_id`
+  (números sueltos y rangos), aplicada tras el troceado, incluida en el
+  fingerprint y registrada en `manifest.json`. Falla si no deja fragmentos.
+- 3 tests de reparación de enlaces en `tests/test_corpus.py` y 5 de
+  `article_filters`/`is_legal` en `tests/test_index.py`.
+
 ## [0.6.0] — 2026-11-28
 
 ### Añadido

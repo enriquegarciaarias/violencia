@@ -36,14 +36,16 @@ sobre el patrón común heredado de **PSRI** y **SLIP**. Proporciona:
 - Índice vectorial (`sources/index/`, proceso `INDEX`): troceado por
   artículo/ventana, embeddings `mxbai-embed-large` y `faiss.IndexFlatIP`.
 - Condición B (`sources/rag/`, proceso `RAG`): recuperación `top_k=4` del
-  índice, prompt compartido con A y validación de citas (`grounding`).
+  índice con enrutado por dominio de necesidad, prompt compartido con A y
+  validación de citas (`grounding`).
 - Evaluación (`sources/eval/`, proceso `EVAL`): pares ciegos A/B, rúbrica
   humana, métricas automáticas, acuerdo entre evaluadores y análisis pareado
   (bootstrap, Wilcoxon y McNemar).
-- **Estado (2026-11-28):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
-  v1.1, `CORPUS` (16 fuentes, 32 documentos, 26 indexables, 0 pendientes),
-  `INDEX` (26 documentos → 1192 fragmentos → 1192 vectores), `RAG` (condición
-  B, 60/60 respuestas, 0 fallos) y `EVAL` (60 pares ciegos, métricas
+- **Estado (2026-11-29):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
+  v1.1, `CORPUS` (18 fuentes, 34 documentos, 28 indexables, 0 pendientes),
+  `INDEX` (28 documentos → 1206 fragmentos → 1206 vectores), `RAG` (condición
+  B con enrutado por dominio, 60/60 respuestas, 0 fallos, 17 prompts con
+  `HOUS-001`/`HEALTH-002`) y `EVAL` (60 pares ciegos, métricas
   automáticas e informe pareado; rúbrica humana pendiente) implementados y
   ejecutados.
 - Configuración global en `config.json` (gitignorado; crear desde
@@ -118,7 +120,8 @@ violencia/
 │   ├── rag/
 │   │   ├── __init__.py
 │   │   ├── build_manifest.py    # construye y valida el manifiesto RAG v1.1
-│   │   ├── retriever.py         # consulta del índice FAISS
+│   │   ├── retriever.py         # consulta del índice FAISS (filtro por dominio)
+│   │   ├── domain_routing.py    # enrutado por dominio de necesidad (B)
 │   │   └── rag.py               # proceso RAG (condición B: prepare/generate)
 │   └── eval/
 │       ├── __init__.py
@@ -140,6 +143,7 @@ violencia/
     ├── test_corpus.py
     ├── test_index.py
     ├── test_rag.py
+    ├── test_rag_domain_routing.py
     ├── test_eval.py
     └── test_rag_manifest.py
 ```
@@ -328,10 +332,17 @@ humana, con ficha compacta (`document_id`, `source_id`, `title`, URL,
 detalle vive en `review_queue.jsonl`/`documents.jsonl`. Detalle en
 `docs/corpus.md`.
 
-**Estado actual (2026-11-28):** 16 fuentes (15 del manifiesto + `WEB-001`
-manual) descargadas y extraídas, 0 fallos y **32 documentos** (16 fuentes + 16
-hijos); **26 indexables** y **0 pendientes**. `review_queue.jsonl` está vacío;
-`review_decisions.jsonl` tiene 16 filas con decisiones humanas.
+**Estado actual (2026-11-29):** 18 fuentes (15 del manifiesto + `WEB-001`
+manual + `HEALTH-002` + `HOUS-001`) descargadas y extraídas, 0 fallos y **34
+documentos** (18 fuentes + 16 hijos); **28 indexables** y **0 pendientes**.
+`review_queue.jsonl` está vacío; `review_decisions.jsonl` tiene 18 filas con
+decisiones humanas. `HEALTH-002-doc-002` es la hoja informativa de atención
+sanitaria urgente a víctimas de violencia sexual reciente de la Comunidad de
+Madrid (`BVCM050737.pdf`), indexada como hijo con `index_parent: false`.
+`HOUS-001-doc-001` es el texto consolidado del RD 326/2026 (Plan Estatal de
+Vivienda 2026-2030); se indexa **solo** la Sección 2.ª (arts. 124-131) con
+`params.index.article_filters`. `HOUS-002` queda como hueco documentado: DERA
+es estadística agregada, no directorio de centros.
 `JUST-001` se aprobó con cinco PDF hijos; `SAN-001` con dos PDF hijos
 (`SAN-001-doc-002` y `SAN-001-doc-003`); `SAN-002-doc-002` quedó fuera por
 duplicado exacto de `SAN-001-doc-002`. `WEB-001-doc-001` (Observatorio Estatal) se aprueba
@@ -361,16 +372,21 @@ python main.py --proc INDEX --subject default --step build
 
 Consume solo documentos con `index_eligible = true` de
 `CORPUS/documents.jsonl`. Trocea por artículo los textos legales
-(`source_type = legislation`) y con ventana de ~450 tokens / 80 de solape el
-resto; vectoriza con `defaults.llm.embedding_model` (`mxbai-embed-large`) vía
-Ollama, con caché por hash de contenido, y construye un `faiss.IndexFlatIP`
-(coseno). Salidas en `results/output/{subject}/INDEX/`: `chunks.jsonl`,
-`embeddings.npy`, `chunk_ids.json`, `index.faiss`, `index.json`,
-`embedding_cache.jsonl`, `failed.jsonl` y `manifest.json`. Configuración en
-`params.index`. Detalle en `docs/index.md`.
+(`source_type` que empieza por `legislation`, incluido
+`legislation_and_programme`) y con ventana de ~450 tokens / 80 de solape el
+resto; `params.index.article_filters` permite indexar solo ciertos artículos de
+una norma (`{"HOUS-001": ["124-131"]}`). Vectoriza con
+`defaults.llm.embedding_model` (`mxbai-embed-large`) vía Ollama, con caché por
+hash de contenido, y construye un `faiss.IndexFlatIP` (coseno). Salidas en
+`results/output/{subject}/INDEX/`: `chunks.jsonl`, `embeddings.npy`,
+`chunk_ids.json`, `index.faiss`, `index.json`, `embedding_cache.jsonl`,
+`failed.jsonl` y `manifest.json`. Configuración en `params.index`. Detalle en
+`docs/index.md`.
 
-**Estado actual (2026-11-28):** 26 documentos indexables → **1192 fragmentos**
-→ **1192 vectores** (dim 1024, `faiss_flat_ip`, coseno), **0 fallos**. Los
+**Estado actual (2026-11-29):** 28 documentos indexables → **1206 fragmentos**
+→ **1206 vectores** (dim 1024, `faiss_flat_ip`, coseno), **0 fallos**; 1192
+reutilizados de caché y 14 nuevos. `HOUS-001` aporta 11 fragmentos (arts.
+124-131) y `HEALTH-002-doc-002` otros 3. Los
 índices de PDF con líneas de puntos se sanean antes de vectorizar y, si se
 agota el contexto, el texto se parte y se promedia. `RAG` (B) y `EVAL` ya
 consumen este índice.
@@ -400,11 +416,30 @@ un excerpt verbatim ni una paráfrasis con ≥0.8 de solape. Política
 `prompts.jsonl`, `responses.jsonl`, `failed.jsonl` y `manifest.json`.
 Configuración en `params.rag`. Detalle en `docs/rag.md`.
 
-**Estado actual (2026-11-28):** 60/60 respuestas, 0 fallos y 0 fallbacks
-sobre el índice de 1192 vectores; 57 generadas y 3 reutilizadas; 119 citas
-(101 respaldadas, 18 sin respaldo en 10 respuestas, marcadas con `keep`),
-contexto medio de 7.920 caracteres y latencia media de 10,41 s. Tests
-globales: **78 passed**.
+**Enrutado por dominio de necesidad (`params.rag.domain_routing`, 2026-11-29):**
+`detect_domains` busca un léxico configurable (`housing`, `health`) en el texto
+del relato; por cada dominio detectado (máx. 2) se reserva un hueco con el
+mejor fragmento de ese dominio, buscado con la consulta del propio relato y
+filtrado por `support_domain` en `Retriever.search(..., support_domains=[...])`.
+Los huecos restantes se rellenan con la selección global (`select_diverse`).
+`domain_routing.enabled: false` devuelve la condición B a la recuperación plana
+anterior (mismos `prompt_sha256`), así que es una ablación reproducible. Cada
+prompt registra `domain_routing` (`enabled`, `detected`, `reserved`) y el
+fingerprint de `prepare` incluye el léxico completo. Dominios: `housing` →
+`housing_assistance`/`emergency_accommodation` (`HOUS-001`); `health` →
+`urgent_healthcare`/`injury_documentation` (`HEALTH-002`), que es atención
+clínica urgente (el protocolo profesional `SAN-002` y el marco legal `BOE-005`
+quedan fuera a propósito). `RETRIEVAL_VERSION = 2`.
+
+**Estado actual (2026-11-29):** 60/60 respuestas, 0 fallos y 0 fallbacks
+sobre el índice de 1206 vectores con enrutado por dominio; **17 generadas y 43
+reutilizadas**; 117 citas (99 respaldadas, 18 sin respaldo en 12 respuestas,
+marcadas con `keep`), contexto medio de 7.784 caracteres y latencia media de
+10,52 s. El enrutado reserva 19 huecos en 17 de los 60 prompts: `HOUS-001` 10
+veces (arts. 124, 125, 126 y 128 según el relato) y `HEALTH-002` 9 veces;
+`HF0136` y `HF0247` activan los dos dominios. Los otros 43 prompts son
+byte-idénticos a la ejecución sin enrutado, en la que **0/60** relatos recibían
+`HOUS-001` o `HEALTH-002`. Tests globales: **98 passed**.
 
 ### Evaluación pareada — EVAL
 
@@ -462,6 +497,11 @@ processControl.config     # documento completo fusionado (global + subject)
 Al iniciar una sesión nueva, pega el contenido de este archivo (`AGENTS.md`)
 junto con `SESSION_STATE.md` como contexto inicial al agente.
 
+**Recordatorio de commit (petición del operador):** cada vez que se cierre un
+bloque de trabajo con cambios en el árbol, recuérdale hacer `git commit` y
+`git push` e incluye el **texto de commit propuesto** listo para pegar. No
+hacer commit por iniciativa propia: el operador decide.
+
 Cuando modifiques código, configuración o flujos, **actualiza `AGENTS.md` y
 `SESSION_STATE.md`** al terminar la sesión para mantener la memoria
 sincronizada. Añade también una entrada breve en `docs/diary.md` con la acción,
@@ -508,8 +548,8 @@ duplicado de `CHANGELOG.md`.
   `ungrounded_evidence`; con `clear_ungrounded` se vacían solo esas.
 - Ejecución completa A: 60/60 respuestas, 0 fallos, 0 violaciones de evidencia;
   todas con al menos una medida de ayuda; latencia media 5,0 s (~5 min);
-  ningún fallback. Ejecución B: 60/60 con `top_k=4`, 0 fallos; pendiente
-  evaluación pareada.
+  ningún fallback. Ejecución B: 60/60 con enrutado por dominio, 0 fallos; la
+  rúbrica humana de la evaluación pareada sigue pendiente.
 - Copia de archivo en
   `results/output/default/BASELINE/frozen/A_no_rag_v2_20261126/` con
   `SHA256SUMS`; no editar.
@@ -907,25 +947,48 @@ fuente, 6 de duplicados por contenido y 1 de flag `scope_unverified`).
 2. Cerrar la validación ética y de procedencia del dataset con UNED.
 3. Manifiesto v1.1 de fuentes RAG generado y validado; quedan huecos explícitos
    y la revisión de contenido de las fuentes (ver `docs/rag_sources_review.md`).
-4. `CORPUS/review_decisions.jsonl` no tiene pendientes (2026-11-28): 16
-   decisiones humanas, 32 documentos y 26 indexables; `WEB-001` resuelto con
+4. `CORPUS/review_decisions.jsonl` no tiene pendientes (2026-11-29): 18
+   decisiones humanas, 34 documentos y 28 indexables; `WEB-001` resuelto con
    `index_parent: false` + hijo RD 752/2022; `SAN-001` y `JUST-001` resueltos
-   con sus PDF hijos.
-5. Resolver `HOUS-002`/`HEALTH-002` y aplicar la rúbrica humana de `EVAL`.
-6. Corregir la normalización de enlaces malformados en `GC-001`
-   (`href="https:www.boe.es/..."`).
-7. Troceado implementado en `INDEX` (`sources/index/chunker.py`): por artículo
-   para los textos legales y ventana de ~450 tokens / 80 de solape para el
-   resto (`docs/index.md`).
-8. `INDEX` implementado y ejecutado (`prepare -> embed -> build`): solo
-   documentos con `index_eligible=true`, `mxbai-embed-large` vía Ollama con
-   caché y `faiss.IndexFlatIP`; 26 documentos → 1192 fragmentos.
-9. `RAG` (condición B) implementado y ejecutado (`prepare -> generate`):
-   recuperación `top_k=4` de 40 candidatos, máximo 2 por documento, prompt
-   compartido con A y validación de citas (`grounding`). Detalle en
-   `docs/rag.md`; 60/60 respuestas con 119 citas (101 respaldadas).
-10. `EVAL` implementado y ejecutado (`prepare -> report`): 60 pares ciegos,
+   con sus PDF hijos; `HEALTH-002` resuelto con la hoja informativa
+   `BVCM050737.pdf` (`index_parent: false`); `HOUS-001` verificado e indexado
+   solo en los arts. 124-131.
+5. `HOUS-002` queda como **hueco documentado** (2026-11-29): DERA es
+   estadística agregada por CCAA, no un directorio de centros, y la página
+   descriptiva solo ofrece PDF de 2017/2018. El hueco de vivienda se cubre con
+   `HOUS-001` (P0 desde 2026-11-29, arts. 124-131 del RD 326/2026); si se
+   necesita detalle territorial hará falta un directorio autonómico vigente.
+6. ~~Corregir la normalización de enlaces malformados en `GC-001`~~
+   **Hecho** (2026-11-29): `_repair_href` en `sources/corpus/extract.py`. El
+   fallo real era peor que `href="https:www.boe.es/..."`: se fabricaba una URL
+   inexistente dentro de `web.guardiacivil.es` con `same_domain: True`.
+7. ~~Regenerar `INDEX` → `RAG` → `EVAL`~~ **Hecho** (2026-11-29): `INDEX` con
+   28 documentos → 1206 fragmentos → 1206 vectores; `RAG` con el índice nuevo
+   reutilizó las 60 respuestas porque ninguna consulta recuperaba `HOUS-001` ni
+   `HEALTH-002` (0/60), lo que motivó el enrutado por dominio; tras activarlo,
+   `RAG` regeneró 17 respuestas y `EVAL` los 60 pares.
+8. Aplicar la rúbrica humana de `EVAL`.
+9. Troceado implementado en `INDEX` (`sources/index/chunker.py`): por artículo
+   para los textos legales (familia `legislation*`) y ventana de ~450 tokens /
+   80 de solape para el resto; `params.index.article_filters` permite indexar
+   solo ciertos artículos (`HOUS-001` → 124-131) (`docs/index.md`).
+10. `INDEX` implementado y ejecutado (`prepare -> embed -> build`): solo
+    documentos con `index_eligible=true`, `mxbai-embed-large` vía Ollama con
+    caché y `faiss.IndexFlatIP`; 28 documentos → 1206 fragmentos.
+11. `RAG` (condición B) implementado y ejecutado (`prepare -> generate`):
+    recuperación `top_k=4` de 40 candidatos, máximo 2 por documento, enrutado
+    por dominio de necesidad (`sources/rag/domain_routing.py`), prompt
+    compartido con A y validación de citas (`grounding`). Detalle en
+    `docs/rag.md`; 60/60 respuestas con 117 citas (99 respaldadas).
+12. `EVAL` implementado y ejecutado (`prepare -> report`): 60 pares ciegos,
     rúbrica, plantilla, métricas automáticas y análisis pareado con
     bootstrap/Wilcoxon/McNemar. Detalle en `docs/eval.md`; falta aplicar la
     rúbrica humana.
-11. Ampliar tests y documentación de los nuevos procesos: **78 passed**.
+13. Ampliar tests y documentación de los nuevos procesos: **98 passed**.
+14. El enrutado por dominio es una decisión pre-registrada y ablatable
+    (`params.rag.domain_routing.enabled`). Su límite conocido: el léxico es
+    manual (17/60 relatos declaran dominio) y no filtra por ámbito territorial
+    (`HEALTH-002` es de la Comunidad de Madrid y puede entrar en relatos sin
+    ubicación; el bloque documental lo declara). Sustituirlo por un detector
+    semántico o por la anotación de necesidad del diseño E1 queda como trabajo
+    futuro.

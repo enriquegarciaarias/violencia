@@ -7,17 +7,42 @@ las respuestas congeladas y trazables para `EVAL`.
 
 ## Estado
 
-**Ejecutada (2026-11-28) sobre el índice de 1192 vectores.** 60/60 respuestas,
-0 fallos y 0 fallbacks (`qwen3:8b` en todas); 57 generadas y 3 reutilizadas.
-Las 60 respuestas incluyen al menos un recurso recomendado. Se validaron 119
-citas: 101 respaldadas y 18 sin respaldo en 10 respuestas, marcadas con la
-política `keep` (0 violaciones de política y 0 citas vaciadas). Los 10 casos
-son `HF0000`, `HF0084`, `HF0110`, `HF0125`, `HF0136`, `HF0177`, `HF0221`,
-`HF0245`, `HF0246` y `HF0262` (`HF0245`/`HF0246` con 3 citas y `HF0000`,
-`HF0084`, `HF0110` y `HF0136` con 2). Contexto documental medio: 7.920
-caracteres (mín. 6.018, máx. 8.347). Latencia media 10,41 s (mediana 10,03 s;
-máx. 16,28 s). Recuperación: 59/60 con 4 fragmentos y 1 con 3; 19 documentos
-distintos y `SAN-001-doc-002` como top-1 en 25/60.
+**Reejecutada (2026-11-29) sobre el índice de 1206 vectores con enrutado por
+dominio de necesidad (`retrieval_version = 2`).** 60/60 respuestas, 0 fallos y
+0 fallbacks (`qwen3:8b` en todas); **17 generadas y 43 reutilizadas**, porque el
+enrutado solo cambia el contexto de los relatos que declaran una necesidad de
+vivienda o de atención sanitaria urgente. Las 60 respuestas incluyen al menos un
+recurso recomendado. Se validaron 117 citas: 99 respaldadas y 18 sin respaldo en
+12 respuestas, marcadas con la política `keep` (0 violaciones de política y 0
+citas vaciadas). Contexto documental medio: 7.784 caracteres (mín. 6.018, máx.
+8.235). Latencia media 10,52 s (mediana 10,03 s; máx. 16,97 s).
+
+El enrutado reserva 19 huecos en 17 de los 60 prompts: **`HOUS-001` 10 veces**
+(fragmentos de los arts. 124, 125, 126 y 128, elegidos por la consulta de cada
+relato) y **`HEALTH-002` 9 veces** (siempre `HEALTH-002-doc-002#0000`, el mejor
+de sus 3 fragmentos). `HF0136` y `HF0247` activan los dos dominios y reciben
+ambos documentos. Los otros 43 prompts son byte-idénticos a la ejecución
+anterior.
+
+Conteo de fuentes recuperadas en los 60 prompts: `SAN-001` 106 fragmentos,
+`JUST-001` 51, `IG-002` 26, `IG-003` 12, `HOUS-001` 10, `HEALTH-002` 9,
+`POL-002` 6, `BOE-002` 5, `GC-001` 4, `BOE-005` 4, `CM-001` 3, `JUST-002` 1. El
+reparto sigue dominado por `SAN-001`, que aporta 248 fragmentos al índice
+(20,6 %).
+
+**Ejecución previa (2026-11-28), sin enrutado:** 119 citas (101 respaldadas, 18
+sin respaldo en 10 respuestas), contexto medio de 7.920 caracteres y latencia
+media de 10,41 s. Sirve de referencia para comparar: el enrutado recorta el
+contexto medio (−136 caracteres) porque los artículos legales reservados son
+más cortos que los fragmentos de protocolo a los que desplazan, y sube la
+latencia media 0,11 s por las búsquedas filtradas adicionales (una por dominio
+detectado y relato).
+
+**Ejecución intermedia (2026-11-29), con el índice de 1206 vectores y sin
+enrutado:** 0 generadas y 60 reutilizadas; **ninguna consulta recuperaba
+`HOUS-001` ni `HEALTH-002`** (0/60 en el `top_k=4`). Ese 0/60 es la motivación
+del enrutado: los dos documentos nuevos existían en el índice pero quedaban en
+los puestos 7-30 de la similitud coseno.
 
 ## Entrada
 
@@ -59,6 +84,9 @@ política de evidencia coinciden.
 | `min_score` | `null` | Sin umbral de similitud |
 | `max_query_chars` | 4000 | Cabeza + cola del relato usadas como consulta |
 | `max_context_chars` | 9000 | Presupuesto del bloque documental |
+| `domain_routing.enabled` | `true` | Activa/desactiva el enrutado por dominio |
+| `domain_routing.reserve_slots` | 1 | Huecos del contexto reservados por dominio |
+| `domain_routing.max_domains` | 2 | Dominios como máximo por relato |
 
 - La consulta se construye con la **cabeza y la cola** del relato (hasta 4000
   caracteres): conserva el contexto y la petición de ayuda, que suele estar al
@@ -70,6 +98,62 @@ política de evidencia coinciden.
 - Cada fragmento se presenta con `[DOC n]`, fuente, emisor, ámbito territorial,
   artículo (si es texto legal) y URL. Así el modelo puede citar y declarar el
   alcance sin presentar recursos autonómicos o locales como nacionales.
+
+## Enrutado por dominio de necesidad
+
+La recuperación plana tiene un sesgo estructural: un protocolo de cientos de
+miles de caracteres sobre violencia de género se parece «a todo» y copia los
+cuatro huecos, mientras una sección de una norma de vivienda o una hoja
+informativa de atención urgente queda en los puestos 7-30. En la ejecución sin
+enrutado, **0/60** relatos recibían `HOUS-001` o `HEALTH-002` pese a estar en el
+índice.
+
+`sources/rag/domain_routing.py` añade un segundo paso determinista:
+
+1. `detect_domains` busca en el **texto completo del relato** un léxico de
+   necesidad por dominio (`housing`, `health`). Es un léxico en inglés y
+   español configurable, con `enabled: false` para volver a la recuperación
+   plana.
+2. Por cada dominio detectado (máximo 2) se reserva un hueco con el mejor
+   fragmento de ese dominio **según la consulta del propio relato**:
+   `Retriever.search(query, support_domains=[...])`. El retriever admite un
+   filtro por `support_domain` y recorre el índice completo para no perder el
+   fragmento del dominio fuera del top inicial. Así el fragmento reservado es el
+   más pertinente del dominio para ese relato, no un fragmento fijo. La
+   búsqueda filtrada **no aplica `min_score`**: un fragmento de dominio puede
+   tener un coseno bajo en términos absolutos y seguir siendo el más pertinente
+   de su dominio para ese relato.
+3. Los huecos restantes se rellenan con la selección global (`select_diverse`).
+
+Los `support_domain` de cada fragmento los pone el manifiesto RAG
+(`sources/rag/build_manifest.py`), así que el enrutado se apoya en la taxonomía
+del corpus y no en una lista de documentos escrita a mano. Hoy:
+
+| Dominio | `support_domain` que lo cubren | Fuentes en el índice |
+| --- | --- | --- |
+| `housing` | `housing_assistance`, `emergency_accommodation` | `HOUS-001` |
+| `health` | `urgent_healthcare`, `injury_documentation` | `HEALTH-002` |
+
+El dominio `health` es **atención clínica urgente a la víctima**; el protocolo
+profesional (`SAN-002`, con `sexual_violence_healthcare` y
+`medical_forensic_coordination`) y el marco legal (`BOE-005`, con
+`sexual_violence`) quedan fuera a propósito: son otra audiencia y otro tipo de
+contenido. Cuando se probó a incluirlos, `BOE-005` se llevaba los 9 huecos de
+salud y `HEALTH-002` no entraba.
+
+Cada prompt registra `domain_routing` con `enabled`, `detected` y `reserved`
+(`domain`, `chunk_id`, `source_id`, `document_id`, `score`). El
+`manifest.json` guarda `steps.prepare.domain_routing` con
+`prompts_with_reservation`. El fingerprint de `prepare` incluye el léxico
+completo: cambiar un patrón obliga a rehacer los prompts.
+
+Ejemplo real (`HF0247`, `shelters_agencies`): el relato activa `housing` y
+`health`; el contexto pasa a `HOUS-001` (art. 124) + `HEALTH-002` +
+`IG-002` + `SAN-001`.
+
+Ablación: con `enabled: false` la condición B es exactamente la recuperación
+plana anterior (mismo `prompt_sha256`), así que la comparación A/B puede
+reproducirse con y sin enrutado.
 
 ## Invariancia del prompt
 
@@ -95,7 +179,9 @@ Se guarda por respuesta:
 - `ungrounded_evidence` y `grounding.details` (con `best_overlap` y
   `chunk_ids`);
 - `retrieved`: `chunk_id`, `score`, `document_id`, `source_id`, `title`,
-  `article_number`, `geographic_scope` y URL.
+  `article_number`, `support_domain`, `geographic_scope` y URL.
+- `domain_routing`: `enabled`, `detected` y `reserved` (dominio, fragmento,
+  fuente, documento y score del hueco reservado).
 
 `supporting_evidence_policy`:
 
@@ -110,7 +196,7 @@ En `results/output/{subject}/RAG/`:
 
 | Fichero | Contenido |
 | --- | --- |
-| `prompts.jsonl` | Mensajes congelados, consulta, fragmentos y contexto |
+| `prompts.jsonl` | Mensajes congelados, consulta, fragmentos, `domain_routing` y contexto |
 | `responses.jsonl` | Respuestas validadas, evidencia, grounding y metadatos |
 | `failed.jsonl` | Relatos que fallaron tras reintentos/fallback |
 | `manifest.json` | Configuración, fingerprints, procedencia y conteos |
@@ -118,7 +204,8 @@ En `results/output/{subject}/RAG/`:
 ## Idempotencia y procedencia
 
 - `prepare`: hash de `sample.jsonl`, de los artefactos de `INDEX`, del prompt
-  compartido, del encabezado B, del esquema y de los parámetros de recuperación.
+  compartido, del encabezado B, del esquema, de los parámetros de recuperación
+  y del enrutado por dominio (léxico incluido).
 - `generate`: hash de `prompts.jsonl`, cliente LLM, condición, política de
   evidencia y umbral de grounding.
 
@@ -150,24 +237,51 @@ lo recalcula.
       "retrieval_timeout": 60.0,
       "retrieval_max_retries": 2,
       "supporting_evidence_policy": "keep",
-      "grounding_min_overlap": 0.8
+      "grounding_min_overlap": 0.8,
+      "domain_routing": {
+        "enabled": true,
+        "max_domains": 2,
+        "reserve_slots": 1,
+        "domains": {
+          "housing": {
+            "patterns": ["\\bshelter\\w*\\b", "\\brefug\\w*\\b", "\\bhomeless\\b", "\\bhousing\\b", "\\bevict\\w*\\b", "\\baccommodation\\b", "\\blandlord\\b", "\\btenant\\b", "\\brent(?:ing|ed)?\\b", "\\bmortgage\\b", "\\blease\\b", "\\bsafe house\\b", "\\bplace to stay\\b", "\\bnowhere to go\\b", "\\bcan(?:'|no)?t afford\\b", "\\bfinancial (?:help|support|assistance|aid)\\b", "\\bmoney for\\b"],
+            "support_domains": ["housing_assistance", "emergency_accommodation"]
+          },
+          "health": {
+            "patterns": ["\\brape\\w*\\b", "\\bsexual(?:ly)? assault\\w*\\b", "\\bsexual(?:ly)? abus\\w*\\b", "\\bhospital\\w*\\b", "\\bmedical\\b", "\\binjur\\w*\\b", "\\bemergency room\\b", "\\bclinic\\b", "\\bsti\\b", "\\bstd\\b", "\\bmorning after\\b", "\\bplan b\\b", "\\bforensic\\w*\\b"],
+            "support_domains": ["urgent_healthcare", "injury_documentation"]
+          }
+        }
+      }
     }
   }
 }
 ```
 
-`index_dir = null` resuelve `results/output/{subject}/INDEX`.
+`index_dir = null` resuelve `results/output/{subject}/INDEX`. El léxico de
+cada dominio es un patrón de `re` aplicado al texto completo del relato en
+minúsculas; `config_example.json` los trae completos y comentados en
+`docs/rag.md`.
 
 ## Límites actuales
 
 - La recuperación es densa y sin reranker: un documento muy largo y genérico
-  (p. ej. `SAN-002`) tiende a aparecer el primero; el límite de 2 por documento
-  mitiga el efecto, pero no lo elimina.
+  (p. ej. `SAN-001`) sigue dominando el contexto; el límite de 2 por documento
+  y el enrutado por dominio lo mitigan, pero el grueso de los huecos sigue
+  siendo del mismo protocolo (106 de 240).
+- El enrutado depende de un **léxico escrito a mano**. Se aplica por igual a los
+  60 relatos y no usa etiquetas del dataset, pero su cobertura es limitada: 17
+  de 60 relatos declaran dominio y los 43 restantes no cambian. Un detector
+  semántico (o la anotación de necesidad del diseño E1) sería más general.
+- El enrutado **no filtra por ámbito territorial**: un relato sin ubicación
+  puede recibir `HEALTH-002`, que es de la Comunidad de Madrid. El bloque
+  documental imprime `Ámbito: autonomous_community` y el encabezado exige
+  declararlo, así que la salvaguarda es textual, no de recuperación.
 - La consulta es el relato completo (cabeza + cola), no una pregunta
   condensada. Un relato muy largo puede diluir la necesidad en el vector.
 - El `grounding` es léxico: detecta citas y paráfrasis cercanas, pero no
   valida relaciones semánticas complejas. Las citas no respaldadas se marcan,
   no se corrigen.
 - `EVAL` está implementado (`prepare`/`score`/`report`) y el informe
-  automático está generado; falta aplicar la rúbrica humana con dos
-  evaluadores.
+  automático está generado con las respuestas de esta ejecución; falta aplicar
+  la rúbrica humana con dos evaluadores.

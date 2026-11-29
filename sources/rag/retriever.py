@@ -94,34 +94,62 @@ class Retriever:
         *,
         top_k: int = 4,
         min_score: float | None = None,
+        support_domains: list[str] | set[str] | None = None,
     ) -> list[dict[str, Any]]:
         """Devuelve hasta ``top_k`` fragmentos ordenados por similitud.
 
         Cada resultado es la fila de ``chunks.jsonl`` más ``score``. Si
         ``min_score`` no es ``None``, se descartan los fragmentos por debajo.
+        Si ``support_domains`` no es ``None``, solo se consideran los fragmentos
+        cuyo ``support_domain`` interseque ese conjunto (recuperación filtrada
+        por dominio de necesidad); en ese caso la búsqueda recorre el índice
+        completo para no perder fragmentos del dominio fuera del top inicial.
         """
         query = str(query or "").strip()
         if not query:
             return []
         top_k = max(1, int(top_k))
+
+        allowed: set[int] | None = None
+        if support_domains is not None:
+            wanted = {str(value) for value in support_domains}
+            if not wanted:
+                return []
+            allowed = {
+                position
+                for position, chunk_id in enumerate(self.ids)
+                if wanted
+                & {
+                    str(value)
+                    for value in (
+                        self.chunks.get(chunk_id, {}).get("support_domain") or []
+                    )
+                }
+            }
+            if not allowed:
+                return []
+
         vector = self._query_vector(query)
+        fetch = len(self.ids) if allowed is not None else top_k
 
         if self.index is not None:
-            scores, indices = self.index.search(vector, top_k)
+            scores, indices = self.index.search(vector, min(fetch, len(self.ids)))
             pairs = list(zip(indices[0], scores[0]))
         else:  # pragma: no cover - solo sin faiss
             assert self.matrix is not None
             similarities = self.matrix @ vector[0]
             if self.metric == "l2":
-                order = np.argsort(similarities)[:top_k]
+                order = np.argsort(similarities)[:fetch]
             else:
-                order = np.argsort(-similarities)[:top_k]
+                order = np.argsort(-similarities)[:fetch]
             pairs = [(int(position), float(similarities[position])) for position in order]
 
         results: list[dict[str, Any]] = []
         for position, score in pairs:
             position = int(position)
             if position < 0 or position >= len(self.ids):
+                continue
+            if allowed is not None and position not in allowed:
                 continue
             score = float(score)
             if min_score is not None and score < float(min_score):
@@ -130,6 +158,8 @@ class Retriever:
             if not chunk:
                 continue
             results.append({**chunk, "score": score})
+            if len(results) >= top_k:
+                break
         return results
 
 
