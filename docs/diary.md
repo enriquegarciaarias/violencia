@@ -185,3 +185,32 @@ Formato: `## YYYY-MM-DD` y viñetas `- **Acción** — comando → resultado.`
   mencionan Madrid. Contradice el principio territorial del proyecto; queda
   pendiente una guarda de ámbito. `python main.py --proc EVAL --subject
   default` → 60 pares e informe automático sin cambios. Tests: **98 passed**.
+- **Escenario territorial España en la condición B** — los relatos son
+  anglófonos y predominantemente estadounidenses (`restraining order` 28 vs
+  `non-molestation` 0, `attorney` 9 vs `solicitor` 0, grafía US 59 vs 6, `911` 6
+  vs `999` 0, sheriff, `Child and Family Investigator` de Colorado; un rastro
+  australiano), mientras que el corpus es español. Se midió que la instrucción
+  neutral anterior anulaba la recuperación: `HF0000` recibía la hoja de Madrid
+  `HEALTH-002-doc-002` y no la citaba. Se sustituyó por un escenario declarado
+  en `INSTITUTIONAL_HEADER` (*answer as if the person were located in Spain*,
+  nombrar el territorio de todo recurso autonómico o local, no inventar ciudad
+  o región). Vive solo en B; A mantiene `SYSTEM_PROMPT` y `SCHEMA_BLOCK`. Se
+  descartó un filtro territorial en la recuperación porque ningún relato
+  menciona España ni Madrid y habría suprimido `HEALTH-002` y los hijos de
+  `CM-001`.
+- **RAG y EVAL regenerados** — `python main.py --proc RAG --subject default` →
+  60 generadas, 0 reutilizadas (la recuperación no cambia: 7.784 caracteres de
+  contexto medio), 124 citas (107 respaldadas, 17 sin respaldo en 12
+  respuestas), latencia 10,93 s. **12 de los 17** prompts enrutados citan el
+  documento reservado; `HF0082` recomienda recursos «en la Comunidad de Madrid»
+  y declara que la disponibilidad no está verificada; 0 topónimos españoles
+  inventados para la persona. `python main.py --proc EVAL --subject default
+  --force` → 60 pares con rúbrica `v2`; recursos 2,667 vs 2,083 y evidencia
+  2,067 vs 0.
+- **Rúbrica v2 con adecuación territorial** — `RUBRIC_VERSION = "2"` y nueva
+  variable `territorial_adequacy` (0–1 o `NA`) en `sources/eval/rubric.py` y
+  `evaluate.py` (cabeceras, alias en español, plantilla, parser tolerante a
+  columna ausente, acuerdo y `report_pairs.csv`), con un apartado que aclara el
+  supuesto de ámbito para las evaluadoras. Plantilla: 120 filas. Se documentó
+  el supuesto de transferibilidad en `docs/dataset.md`, `docs/metodologia.md` y
+  `docs/paper/main.md`. Tests: **100 passed**.

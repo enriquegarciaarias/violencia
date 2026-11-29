@@ -112,6 +112,47 @@ Salidas (gitignoradas bajo `results/`):
 - `results/output/default/INGEST/manifest.json` (huellas, configuración,
   procedencia y resultados por paso)
 
+## Procedencia geográfica (verificada empíricamente, 2026-11-29)
+
+La ficha del dataset **no declara país, autoría ni licencia**. Para no afirmar
+nada sin base, se midieron marcadores institucionales y ortográficos sobre los
+273 posts:
+
+| Marcador | Recuento |
+|---|---|
+| `restraining order` (EE. UU.) | 28 |
+| `non-molestation order` / `occupation order` (R. Unido) | 0 |
+| `attorney` / `solicitor` | 9 / 0 |
+| grafía `-ize`, `color` (EE. UU.) / `-ise`, `colour` | 59 / 6 |
+| `mom` / `mum` | 51 / 12 |
+| `911` / `999` | 6 / 0 |
+| `order of protection`, `bond hearing`, `Sheriff`, `CVC` | 4, 7, varios, varios |
+| `Child and Family Investigator` (figura de Colorado) | 1 |
+| `Centrelink`, `Medicare`, `NDIS` (Australia) | 0 |
+| `AVO`, «ring the police» (Australia) | 1 post |
+
+Conclusión: **corpus anglófono, predominantemente estadounidense, con un rastro
+australiano aislado y procedencia no documentada**. No debe describirse como
+«de Inglaterra y Australia»: es un dato que la revisión por pares puede
+refutar con el propio dataset.
+
+## Supuesto de transferibilidad y ámbito (decisión de 2026-11-29)
+
+El corpus de relatos y el corpus institucional no comparten país. El
+experimento **no** evalúa la equivalencia de los servicios entre países; asume
+que la **necesidad** descrita en los relatos puede darse igual en España y que
+la orientación institucional española es un soporte válido para ella.
+
+Consecuencias operativas, ya implementadas:
+
+- La condición B responde *como si la persona estuviera en España*. El
+  escenario vive solo en `INSTITUTIONAL_HEADER` (B); A no recibe anclaje
+  territorial (ver `docs/baseline.md`).
+- B debe declarar el territorio de todo recurso autonómico o local y no
+  presentarlo como nacional. La rúbrica humana tiene una variable específica
+  (`territorial_adequacy`) y el código de error `wrong_scope`.
+- El artículo declara el supuesto como limitación, no como equivalencia.
+
 ## Limitaciones y ética
 
 1. **Procedencia no verificada.** El dataset no declara licencia, autoría ni
@@ -121,9 +162,10 @@ Salidas (gitignoradas bajo `results/`):
 2. **No es el dataset de Guan.** Guan et al. reportan 294 posts reales y 8
    categorías; aquí hay 273 posts y 14 etiquetas. Sirve para el objetivo del
    experimento, pero no para replicar exactamente el estudio previo.
-3. **Idioma y contexto.** Los posts están en inglés y probablemente reflejan
-   un contexto estadounidense; el corpus institucional será español. La
-   limitación ya prevista en el protocolo se mantiene.
+3. **Idioma y contexto.** Los posts están en inglés y su contexto es
+   anglosajón, con predominio estadounidense (ver «Procedencia geográfica»); el
+   corpus institucional es español. La limitación ya prevista en el protocolo
+   se mantiene y se declara en el artículo.
 4. **Datos sensibles.** Los textos se guardan solo bajo `results/`
    (gitignorado). No deben publicarse ni compartirse.
 5. **Etiquetas minoritarias.** Las 6 etiquetas de `other` tienen 1–4 casos:

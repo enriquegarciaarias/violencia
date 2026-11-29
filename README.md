@@ -10,8 +10,9 @@ heredado de los proyectos **PSRI** y **SLIP**.
 **Estado (2026-11-29):** `INGEST`, `BASELINE` (condición A),
 `CORPUS` (18 fuentes, 37 documentos, 31 indexables, 0 pendientes),
 `INDEX` (31 documentos → 1236 fragmentos → 1236 vectores),
-`RAG` (condición B, 60/60 respuestas, 0 fallos) y `EVAL` (60 pares ciegos,
-métricas automáticas e informe pareado; rúbrica humana pendiente) ejecutados.
+`RAG` (condición B con escenario territorial español, 60/60 respuestas, 0
+fallos) y `EVAL` (60 pares ciegos, rúbrica v2, métricas automáticas e informe
+pareado; rúbrica humana pendiente) ejecutados.
 El diario cronológico de acciones está en [docs/diary.md](docs/diary.md).
 
 Este esqueleto constituye la base reutilizable para iniciar cualquier nuevo
@@ -206,13 +207,16 @@ Salidas en `results/output/{subject}/RAG/`: `prompts.jsonl`,
 [docs/rag.md](docs/rag.md).
 
 **Estado (2026-11-29):** 60/60 respuestas, 0 fallos con el índice de 1236
-vectores y enrutado por dominio (`retrieval_version = 2`); 17 generadas y 43
-reutilizadas (solo cambia el contexto de los 17 relatos con dominio: `HOUS-001`
-en 10 y `HEALTH-002` en 9); 117 citas (99 respaldadas, 18 sin respaldo en 12
-respuestas), contexto medio de 7.784 caracteres y latencia media de 10,52 s.
-La incorporación de los tres hijos de `CM-001` (2026-11-29) no modificó ningún
-prompt (0 de 60): sus `support_domain` quedan fuera de los dos dominios
-enrutados y, en la selección global, en los puestos 17-40.
+vectores, enrutado por dominio (`retrieval_version = 2`) y **escenario
+territorial explícito** en B (responde como si la persona estuviera en España);
+60 generadas y 0 reutilizadas, porque el escenario cambia el `INSTITUTIONAL_HEADER`
+y con él los 60 prompts (la recuperación es idéntica: 7.784 caracteres de
+contexto medio). 124 citas (107 respaldadas, 17 sin respaldo en 12 respuestas)
+y latencia media de 10,93 s. El enrutado reserva hueco en 17 relatos (`HOUS-001`
+en 10 y `HEALTH-002` en 9), y **12 de esos 17 citan el documento reservado**.
+La incorporación de los tres hijos de `CM-001` no modificó ningún prompt
+(0 de 60): sus `support_domain` quedan fuera de los dos dominios enrutados y,
+en la selección global, en los puestos 17-40.
 
 ### 9. Evaluación pareada — EVAL
 
@@ -238,9 +242,12 @@ Salidas en `results/output/{subject}/EVAL/`: `pairs.jsonl`,
 `agreement.json`, `report.json`, `report.md` y `manifest.json`. Detalle en
 [docs/eval.md](docs/eval.md).
 
-**Estado (2026-11-28):** 60 pares ciegos y métricas automáticas generadas;
-informe `report.md` disponible. La rúbrica humana (dos evaluadores) sigue
-pendiente, por lo que el informe marca `human.available = false`.
+**Estado (2026-11-29):** 60 pares ciegos y métricas automáticas generadas con
+las respuestas B del escenario territorial (rúbrica **v2**, con la variable
+`territorial_adequacy` y 120 filas de plantilla); informe `report.md`
+disponible. Recursos 2,667 vs 2,083, evidencia 2,067 vs 0,000 y latencia 10,935
+vs 5,007 s. La rúbrica humana (dos evaluadores) sigue pendiente, por lo que el
+informe marca `human.available = false`.
 
 ---
 

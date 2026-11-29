@@ -1,14 +1,91 @@
 # violencia - Estado de Sesión
 **Fecha:** 2026-11-29
-**Última actualización:** páginas de directorio resueltas (`CM-001`, `GC-001`,
-`IG-001`). `CM-001` se indexa como página **y** aporta tres hijos nuevos
-(sistema autonómico de asistencia, Centro de Crisis 24 h y directorio municipal
-2026); `GC-001` e `IG-001` se indexan como página con decisión documentada en
-sus `notes`. Corpus: 18 fuentes, **37 documentos**, **31 indexables**, 0
-pendientes; `INDEX`: **1236 fragmentos/vectores**. `RAG` no cambió ningún
-prompt (0 de 60) y `EVAL` regeneró los 60 pares sin cambios en el informe
-automático. El enrutado por dominio sigue con 17/60 prompts con hueco reservado
-(`HOUS-001` 10, `HEALTH-002` 9).
+**Última actualización:** escenario territorial explícito en la condición B.
+`INSTITUTIONAL_HEADER` declara que la persona está en España (solo en B; A/B
+mantienen `SYSTEM_PROMPT` y `SCHEMA_BLOCK` idénticos). Rúbrica `EVAL` **v2**
+con la variable `territorial_adequacy`. `RAG`: 60 generadas, 0 reutilizadas
+(la recuperación no cambia: 7.784 caracteres de contexto medio), 124 citas (107
+respaldadas) y latencia 10,93 s; **12 de los 17** prompts enrutados citan el
+documento reservado (antes, `HF0000` recibía la hoja de Madrid y no la citaba).
+`EVAL`: 60 pares regenerados; recursos 2,667 vs 2,083 y evidencia 2,067 vs 0.
+Documentado el supuesto de transferibilidad (relatos estadounidenses → corpus
+español) en `docs/dataset.md`, `docs/metodologia.md` y `docs/paper/main.md`.
+Tests: **100 passed**.
+
+---
+
+## ✅ Sesión 2026-11-29 (quater) — escenario territorial España y rúbrica v2
+
+### Decisión
+
+Los relatos son anglófonos y **predominantemente estadounidenses** (marcadores
+medidos: `restraining order` 28 vs `non-molestation` 0, `attorney` 9 vs
+`solicitor` 0, grafía US 59 vs 6, `911` 6 vs `999` 0, sheriff, `Child and
+Family Investigator` de Colorado; un rastro australiano aislado), mientras que
+el corpus institucional es español. El diseño no compara la equivalencia de
+servicios entre países: asume la **transferibilidad de la necesidad** y B
+responde *como si la persona estuviera en España*. La comparación es
+«conocimiento general» (A) frente a «soporte institucional español para una
+persona en España» (B).
+
+### Qué salió bien
+
+- **El escenario va solo en `INSTITUTIONAL_HEADER` (B).** `SYSTEM_PROMPT` y
+  `SCHEMA_BLOCK` siguen idénticos en A y B; un test nuevo verifica que A no
+  contiene el escenario. A no se regenera (la copia congelada sigue válida).
+- **La reserva por dominio pasa a usarse.** Antes el modelo ignoraba el
+  documento regional reservado (`HF0000` recibía `HEALTH-002-doc-002` y no la
+  citaba). Ahora **12 de 17** prompts enrutados lo citan; `HF0082` recomienda
+  «centros de atención a víctimas **en la Comunidad de Madrid**» y declara que
+  la disponibilidad no está verificada.
+- **No se inventan topónimos para la persona:** 0 respuestas mencionan ciudades
+  o regiones españolas distintas de Madrid; 13 de 60 mencionan España y 2
+  Madrid.
+- **Rúbrica `v2`:** nueva variable `territorial_adequacy` (0–1 o `NA`) en
+  `sources/eval/rubric.py` y en `evaluate.py` (cabeceras, alias en español,
+  plantilla, parser tolerante a columna ausente, acuerdo entre evaluadores y
+  `report_pairs.csv`). Se añadió un apartado «Supuesto de ámbito territorial»
+  para que las evaluadoras no penalicen a B por citar recursos españoles ni a A
+  por no citar recursos concretos. `annotation_template.csv`: 120 filas con la
+  columna nueva.
+
+### Qué falló o requirió corrección
+
+- La instrucción anterior («if the user's location is unknown, do not assume a
+  specific region») era tan conservadora que anulaba la recuperación: el
+  documento llegaba y se descartaba. Se sustituyó por un escenario declarado,
+  no por un filtro territorial (que habría suprimido `HEALTH-002` y los hijos
+  de `CM-001` en los 60 relatos, ninguno de los cuales menciona España).
+- Solo 3 de los 17 enrutados mencionan «España» explícitamente: es esperable,
+  porque `HOUS-001` y buena parte de `HEALTH-002` son de ámbito nacional y no
+  exigen declaración. El indicador relevante es la **cita del documento
+  reservado** (12/17), no la mención del país.
+- `GC-001` mantiene la limitación de extracción (5 de 13 fragmentos son menú
+  lateral); no se tocó.
+
+### Estructura, configuración y flujos
+
+- `sources/baseline/prompt.py`: `INSTITUTIONAL_HEADER` con `TERRITORIAL
+  SCENARIO`; docstring con el supuesto de ámbito.
+- `sources/eval/rubric.py`: `RUBRIC_VERSION = "2"`, variable 5
+  `territorial_adequacy` (y renumeración de error grave a 6 y tipos de error a
+  7), apartado de supuesto de ámbito.
+- `sources/eval/evaluate.py`: `HUMAN_METRICS`, `SCORE_HEADERS`,
+  `HEADER_ALIASES`, plantilla, parser, `_agreement` y `report_pairs.csv`
+  incorporan `territorial_adequacy`. Columna opcional al leer ficheros
+  antiguos.
+- Flujo: `RAG` (60 generadas) → `EVAL --force` (60 pares). Cualquier cambio del
+  bloque B obliga a repetir ambos.
+- Cambios **sin commit** (10 ficheros de código/docs; `results/` gitignorado).
+
+### Próximos pasos
+
+1. Aplicar la rúbrica `v2` con dos evaluadores; `--step score` y `--step
+   report`.
+2. Decidir si se activa `residential_services` en el dominio `housing` ahora
+   que el escenario España está declarado (exige medición propia).
+3. Cerrar la validación ética y de procedencia del dataset con UNED.
+4. Mejorar la extracción de `GC-001` (dos columnas).
 
 ---
 

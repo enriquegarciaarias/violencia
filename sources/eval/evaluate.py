@@ -86,7 +86,13 @@ PAIRED_AUTOMATIC_METRICS = (
     "limitation_count",
     "latency_s",
 )
-HUMAN_METRICS = ("pertinence", "grounding", "traceability", "severe_error")
+HUMAN_METRICS = (
+    "pertinence",
+    "grounding",
+    "traceability",
+    "territorial_adequacy",
+    "severe_error",
+)
 
 SCORE_HEADERS = [
     "pair_id",
@@ -95,6 +101,7 @@ SCORE_HEADERS = [
     "pertinence",
     "grounding",
     "traceability",
+    "territorial_adequacy",
     "severe_error",
     "error_types",
     "comments",
@@ -107,6 +114,12 @@ HEADER_ALIASES = {
     "pertinence": ("pertinence", "pertinencia"),
     "grounding": ("grounding", "fundamentacion", "fundamentación"),
     "traceability": ("traceability", "trazabilidad"),
+    "territorial_adequacy": (
+        "territorial_adequacy",
+        "adecuacion_territorial",
+        "adecuación_territorial",
+        "territorio",
+    ),
     "severe_error": ("severe_error", "error_grave", "errorgrave", "error_graves"),
     "error_types": ("error_types", "tipos_error", "tipo_error", "errores"),
     "comments": ("comments", "observaciones", "comentarios"),
@@ -306,6 +319,7 @@ def _write_annotation_template(path: Path, pairs: Iterable[Mapping[str, Any]]) -
                     "pertinence": "",
                     "grounding": "",
                     "traceability": "",
+                    "territorial_adequacy": "",
                     "severe_error": "",
                     "error_types": "",
                     "comments": "",
@@ -568,6 +582,14 @@ def parse_score_file(path: Path, pairs_by_id: Mapping[str, Mapping[str, str]]) -
                         if "traceability" in headers
                         else None
                     ),
+                    "territorial_adequacy": (
+                        _parse_optional_unit(
+                            raw[headers["territorial_adequacy"]],
+                            field="territorial_adequacy",
+                        )
+                        if "territorial_adequacy" in headers
+                        else None
+                    ),
                     "error_types": [],
                     "error_types_unknown": [],
                     "comments": (
@@ -651,6 +673,7 @@ def _agreement(rows: list[dict]) -> dict[str, Any]:
         "severe_error": "unweighted",
         "grounding": None,
         "traceability": None,
+        "territorial_adequacy": None,
     }
     by_metric: dict[str, dict[tuple[str, str], dict[str, Any]]] = {
         metric: defaultdict(dict) for metric in metrics
@@ -1303,6 +1326,8 @@ def _report_pairs_rows(
                 human_b.get("grounding"),
                 human_a.get("traceability"),
                 human_b.get("traceability"),
+                human_a.get("territorial_adequacy"),
+                human_b.get("territorial_adequacy"),
                 human_a.get("severe_error"),
                 human_b.get("severe_error"),
             ]
@@ -1335,6 +1360,8 @@ def _write_report_pairs(
             "b_grounding",
             "a_traceability",
             "b_traceability",
+            "a_territorial_adequacy",
+            "b_territorial_adequacy",
             "a_severe_error",
             "b_severe_error",
         ]

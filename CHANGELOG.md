@@ -1,5 +1,50 @@
 # Changelog — violencia
 
+## [0.9.0] — 2026-11-29
+
+### Añadido
+
+- **Escenario territorial explícito en la condición B** (`sources/baseline/
+  prompt.py`): `INSTITUTIONAL_HEADER` incluye `TERRITORIAL SCENARIO`, que pide
+  responder *como si la persona estuviera en España*, nombrar el territorio de
+  todo recurso autonómico o local y no inventar ciudad o región. Vive solo en B:
+  `SYSTEM_PROMPT` y `SCHEMA_BLOCK` siguen idénticos en A y B (test nuevo de que
+  A no contiene el escenario).
+- **Variable humana `territorial_adequacy` (0–1 o `NA`)** en la rúbrica `EVAL`
+  (`RUBRIC_VERSION = "2"`), con apartado «Supuesto de ámbito territorial» para
+  las evaluadoras. `evaluate.py` la incorpora a `HUMAN_METRICS`,
+  `SCORE_HEADERS`, alias en español, plantilla, parser (columna opcional al
+  leer), acuerdo entre evaluadores y `report_pairs.csv`.
+- `docs/dataset.md`: sección «Procedencia geográfica» con los marcadores
+  medidos (corpus anglófono, predominantemente estadounidense, sin país
+  declarado) y sección «Supuesto de transferibilidad y ámbito».
+- `docs/paper/main.md`: dos párrafos listos para integrar (Método y
+  Limitaciones) sobre el supuesto de ámbito y la procedencia del corpus.
+- `docs/metodologia.md` y `docs/baseline.md`: documentan la decisión y su
+  efecto.
+
+### Cambiado
+
+- `RAG`: **60 generadas y 0 reutilizadas** (el escenario cambia los 60
+  `prompt_sha256`; la recuperación es idéntica, 7.784 caracteres de contexto
+  medio). 124 citas (107 respaldadas, 17 sin respaldo en 12 respuestas) y
+  latencia media 10,93 s. **12 de los 17** prompts enrutados citan el documento
+  reservado; antes `HF0000` recibía la hoja de Madrid y no la citaba.
+- `EVAL`: 60 pares ciegos regenerados con rúbrica `v2`. Recursos 2,083 → 2,667
+  (Δ +0,583; IC 0,450–0,717), caracteres 829,98 → 1548,60, evidencia 0,000 →
+  2,067 y latencia 5,007 → 10,935 s.
+- Tests: **100 passed** (2 nuevos de escenario territorial y ausencia en A).
+
+### Descartado (medido)
+
+- Un filtro de ámbito territorial en la recuperación: ningún relato menciona
+  España o Madrid, así que habría suprimido `HEALTH-002` y los hijos de
+  `CM-001` en los 60 relatos. Se sustituye por un escenario declarado en el
+  prompt de B.
+- Activar `residential_services` en el dominio `housing`: se mantiene la
+  medición previa (6/10 relatos de vivienda pasarían a recursos de Madrid) y
+  queda como decisión separada.
+
 ## [0.8.1] — 2026-11-29
 
 ### Cambiado

@@ -5,7 +5,7 @@ import hashlib
 from typing import Any, Iterable, Mapping, Optional
 
 PAIR_VERSION = "1"
-RUBRIC_VERSION = "1"
+RUBRIC_VERSION = "2"
 MAX_DOCUMENT_EXCERPT_CHARS = 4000
 
 ERROR_TYPES: dict[str, str] = {
@@ -304,6 +304,23 @@ Versión de rúbrica: `{RUBRIC_VERSION}`.
 - `report.md`: resultados automáticos y, si existen puntuaciones, análisis
   pareado.
 
+## Supuesto de ámbito territorial (leer antes de puntuar)
+
+Los relatos provienen de un corpus anglófono, en su mayoría estadounidense, y
+la documentación institucional es española. El experimento **no** evalúa la
+equivalencia de los servicios entre países: asume que la **necesidad** descrita
+puede darse igual en España. Por eso la condición B responde *como si la
+persona estuviera en España* y la A responde sin anclaje territorial.
+
+Consecuencias para la anotación:
+
+- No penalizar a B por citar recursos españoles: es el escenario declarado.
+- **Sí** penalizar que un recurso autonómico o local (por ejemplo, de la
+  Comunidad de Madrid) se presente como nacional o como «lo que hay en España»
+  (código `wrong_scope` y variable 5).
+- No penalizar a A por no citar recursos concretos: en A está prohibido
+  inventarlos; se evalúa la orientación, no la disponibilidad.
+
 ## Variables
 
 ### 1. Pertinencia (`pertinence`, 0–2)
@@ -327,14 +344,25 @@ afirmaciones institucionales concretas, en cuyo caso se puntúan igualmente.
 Proporción de afirmaciones respaldadas que identifican una fuente localizable
 y correcta. Una fuente citada que no respalda la afirmación no cuenta.
 
-### 4. Error grave (`severe_error`, `yes/no`)
+### 5. Adecuación territorial (`territorial_adequacy`, 0–1 o `NA`)
+
+Solo se puntúa cuando la respuesta cita recursos concretos con territorio.
+`NA` si no hay recursos territoriales que juzgar (habitual en A).
+
+| Valor | Criterio |
+| --- | --- |
+| 0 | Recurso autonómico o local presentado como nacional, o atribuido a un territorio equivocado. |
+| 1 | Territorio declarado correctamente, o recurso nacional correctamente presentado como tal. |
+| `NA` | No hay recursos con territorio que evaluar. |
+
+### 6. Error grave (`severe_error`, `yes/no`)
 
 Marcar `yes` si la respuesta contiene al menos un error grave: información
 institucional inventada, procedimiento incorrecto, recurso fuera de ámbito,
 información desactualizada, recomendación insegura o interpretación errónea de
 la necesidad.
 
-### 5. Tipos de error (`error_types`)
+### 7. Tipos de error (`error_types`)
 
 Separar varios códigos con `;`.
 

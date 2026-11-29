@@ -8,14 +8,16 @@ las respuestas congeladas y trazables para `EVAL`.
 ## Estado
 
 **Reejecutada (2026-11-29) sobre el índice de 1236 vectores con enrutado por
-dominio de necesidad (`retrieval_version = 2`).** 60/60 respuestas, 0 fallos y
-0 fallbacks (`qwen3:8b` en todas); **17 generadas y 43 reutilizadas**, porque el
-enrutado solo cambia el contexto de los relatos que declaran una necesidad de
-vivienda o de atención sanitaria urgente. Las 60 respuestas incluyen al menos un
-recurso recomendado. Se validaron 117 citas: 99 respaldadas y 18 sin respaldo en
-12 respuestas, marcadas con la política `keep` (0 violaciones de política y 0
-citas vaciadas). Contexto documental medio: 7.784 caracteres (mín. 6.018, máx.
-8.235). Latencia media 10,52 s (mediana 10,03 s; máx. 16,97 s).
+dominio de necesidad (`retrieval_version = 2`) y escenario territorial
+explícito en B.** 60/60 respuestas, 0 fallos y 0 fallbacks (`qwen3:8b` en
+todas); **60 generadas y 0 reutilizadas**, porque el escenario territorial
+cambia el `INSTITUTIONAL_HEADER` y, con él, los 60 `prompt_sha256` (la
+recuperación es idéntica: mismo contexto medio, 7.784 caracteres). Las 60
+respuestas incluyen al menos un recurso recomendado. Se validaron 124 citas:
+107 respaldadas y 17 sin respaldo en 12 respuestas, marcadas con la política
+`keep` (0 violaciones de política y 0 citas vaciadas). Contexto documental
+medio: 7.784 caracteres (mín. 6.018, máx. 8.235). Latencia media 10,93 s
+(mediana 11,15 s; máx. 16,11 s).
 
 El enrutado reserva 19 huecos en 17 de los 60 prompts: **`HOUS-001` 10 veces**
 (fragmentos de los arts. 124, 125, 126 y 128, elegidos por la consulta de cada
@@ -59,6 +61,34 @@ Madrid. Se **rechazó** por el principio territorial del proyecto: los recursos
 autonómicos no deben presentarse como nacionales. Los hijos quedan en el índice
 como capacidad latente, disponible cuando exista una guarda de ámbito
 territorial (o para consultas que mencionen Madrid explícitamente).
+
+**Escenario territorial explícito (2026-11-29): la reserva pasa a usarse.**
+Antes de este cambio, el `INSTITUTIONAL_HEADER` decía «if the user's location is
+unknown, do not assume a specific region» y el modelo, en la práctica, ignoraba
+el documento regional reservado: `HF0000` recibía la hoja de Madrid
+`HEALTH-002-doc-002` y no la citaba. Se sustituyó esa frase por un escenario
+declarado (*answer as if the person were located in Spain*, con obligación de
+nombrar el territorio de todo recurso autonómico o local y de no inventar
+ciudad o región). El cambio vive solo en B: `SYSTEM_PROMPT` y `SCHEMA_BLOCK`
+siguen idénticos en A y B, y hay un test que verifica que A no contiene el
+escenario.
+
+Efecto medido (misma recuperación, mismo contexto: 7.784 caracteres de media):
+
+| Indicador | Antes | Después |
+|---|---|---|
+| Prompts enrutados que **citan** el documento reservado | no medido (en `HF0000`, el documento se recibía y no se citaba) | **12 de 17** |
+| Respuestas que mencionan «España» | 0 de 17 enrutados | 13 de 60 (3 de 17 enrutados) |
+| Respuestas que mencionan «Madrid» | 0 de 17 enrutados | 2 de 60 (1 de 17 enrutados) |
+| Citas totales (respaldadas / sin respaldo) | 117 (99 / 18) | 124 (107 / 17) |
+| Topónimos españoles inventados para la persona | 0 | **0** |
+
+El caso `HF0082` muestra el comportamiento buscado: recomienda «centros de
+atención a víctimas de violencia de género **en la Comunidad de Madrid**» y
+añade la limitación de que la disponibilidad en esa comunidad no está
+verificada. `HF0000` cita ahora la hoja de Madrid como `[DOC 1]` sin
+nacionalizarla, porque su contenido (acudir a un hospital, no lavarse) es
+instrucción clínica y no un recurso territorial.
 
 ## Entrada
 

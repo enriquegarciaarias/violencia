@@ -44,10 +44,10 @@ sobre el patrón común heredado de **PSRI** y **SLIP**. Proporciona:
 - **Estado (2026-11-29):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
   v1.1, `CORPUS` (18 fuentes, 37 documentos, 31 indexables, 0 pendientes),
   `INDEX` (31 documentos → 1236 fragmentos → 1236 vectores), `RAG` (condición
-  B con enrutado por dominio, 60/60 respuestas, 0 fallos, 17 prompts con
-  `HOUS-001`/`HEALTH-002`) y `EVAL` (60 pares ciegos, métricas
-  automáticas e informe pareado; rúbrica humana pendiente) implementados y
-  ejecutados.
+  B con enrutado por dominio y escenario territorial español, 60/60 respuestas,
+  0 fallos, 17 prompts con `HOUS-001`/`HEALTH-002`) y `EVAL` (60 pares ciegos,
+  rúbrica v2 con `territorial_adequacy`, métricas automáticas e informe
+  pareado; rúbrica humana pendiente) implementados y ejecutados.
 - Configuración global en `config.json` (gitignorado; crear desde
   `config_example.json`) con opción de merge profundo de configuración por
   subject (`results/input/{subject}/config.json`).
@@ -448,14 +448,25 @@ clínica urgente (el protocolo profesional `SAN-002` y el marco legal `BOE-005`
 quedan fuera a propósito). `RETRIEVAL_VERSION = 2`.
 
 **Estado actual (2026-11-29):** 60/60 respuestas, 0 fallos y 0 fallbacks
-sobre el índice de 1236 vectores con enrutado por dominio; **17 generadas y 43
-reutilizadas**; 117 citas (99 respaldadas, 18 sin respaldo en 12 respuestas,
-marcadas con `keep`), contexto medio de 7.784 caracteres y latencia media de
-10,52 s. El enrutado reserva 19 huecos en 17 de los 60 prompts: `HOUS-001` 10
-veces (arts. 124, 125, 126 y 128 según el relato) y `HEALTH-002` 9 veces;
-`HF0136` y `HF0247` activan los dos dominios. Los otros 43 prompts son
-byte-idénticos a la ejecución sin enrutado, en la que **0/60** relatos recibían
-`HOUS-001` o `HEALTH-002`.
+sobre el índice de 1236 vectores, con enrutado por dominio y **escenario
+territorial explícito** en B; **60 generadas y 0 reutilizadas** (cambió el
+`INSTITUTIONAL_HEADER`, no la recuperación: mismo contexto medio, 7.784
+caracteres); 124 citas (107 respaldadas, 17 sin respaldo en 12 respuestas,
+marcadas con `keep`) y latencia media de 10,93 s. El enrutado reserva 19 huecos
+en 17 de los 60 prompts: `HOUS-001` 10 veces (arts. 124, 125, 126 y 128 según el
+relato) y `HEALTH-002` 9 veces; `HF0136` y `HF0247` activan los dos dominios.
+
+**Escenario territorial (decisión de 2026-11-29).** Los relatos son anglófonos
+y en su mayoría estadounidenses; el corpus institucional es español. Se asume la
+**transferibilidad de la necesidad** y B responde *como si la persona estuviera
+en España*. El escenario vive solo en `INSTITUTIONAL_HEADER` (B);
+`SYSTEM_PROMPT` y `SCHEMA_BLOCK` siguen idénticos en A y B (hay un test que
+verifica que A no contiene el escenario). B debe nombrar el territorio de todo
+recurso autonómico o local y no inventar ciudad o región. Efecto medido, con la
+misma recuperación: **12 de 17** prompts enrutados citan el documento reservado
+(antes, `HF0000` recibía la hoja de Madrid y no la citaba); 13 de 60 respuestas
+mencionan España y 2 Madrid; **0** topónimos españoles inventados para la
+persona. Detalle en `docs/baseline.md`, `docs/rag.md` y `docs/dataset.md`.
 
 **Efecto de los hijos de `CM-001` (medido, 2026-11-29):** tras añadir los tres
 hijos al índice, `RAG --step prepare` volvió a recuperar los 60 prompts y
@@ -466,9 +477,9 @@ global quedan en los puestos 17-40. Se midió la alternativa de añadir
 `residential_services` al dominio `housing`: en **6 de 10** relatos de vivienda
 la red madrileña ganaría el hueco reservado y desplazaría a `HOUS-001`, es
 decir, metería recursos autonómicos en relatos sin ubicación; se rechazó por el
-principio territorial del proyecto. Los hijos quedan como capacidad latente
-hasta que exista una guarda de ámbito territorial. Tests globales: **98
-passed**.
+principio territorial del proyecto. Los hijos quedan como capacidad latente:
+con el escenario España ya serían utilizables, pero activarlos exige una
+decisión aparte y medida. Tests globales: **100 passed**.
 
 ### Evaluación pareada — EVAL
 
@@ -498,9 +509,16 @@ Salidas en `results/output/{subject}/EVAL/`: `pairs.jsonl`,
 `scores_normalized.jsonl`, `agreement.json`, `report.json`, `report.md`,
 `report_pairs.csv` y `manifest.json`.
 
-**Estado actual (2026-11-28):** 60 pares ciegos y `report.md` automático
-regenerados con las respuestas B del índice de 1192 vectores; la rúbrica
-humana con dos evaluadores está pendiente (`human.available = false`).
+**Estado actual (2026-11-29):** 60 pares ciegos y `report.md` automático
+regenerados con las respuestas B del índice de 1236 vectores, enrutado por
+dominio y escenario territorial; rúbrica **v2** con la variable
+`territorial_adequacy` (0–1 o `NA`) y 120 filas de plantilla. La rúbrica humana
+con dos evaluadores está pendiente (`human.available = false`).
+
+Métricas automáticas (A vs B): recursos 2,083 vs 2,667 (Δ +0,583; IC 0,450–0,717);
+caracteres 829,98 vs 1548,60; evidencia 0,000 vs 2,067; latencia 5,007 vs
+10,935 s. Conteos: 0 respuestas sin ayuda, 0 violaciones de evidencia en A, 12
+respuestas de B con 17 citas sin respaldo y 0 esquemas inválidos.
 
 ---
 
@@ -568,6 +586,16 @@ duplicado de `CHANGELOG.md`.
   general claramente marcada si los documentos no respaldan una recomendación y
   exige indicar el ámbito territorial, sin presentar recursos autonómicos o
   locales como nacionales. Verificado por tests.
+- **Supuesto de ámbito territorial (2026-11-29):** los relatos son anglófonos y
+  predominantemente estadounidenses; el corpus institucional es español. El
+  diseño **no** compara la equivalencia de servicios entre países: asume la
+  transferibilidad de la necesidad. B responde *como si la persona estuviera en
+  España* (escenario solo en `INSTITUTIONAL_HEADER`); A sigue sin anclaje
+  territorial. La comparación es «conocimiento general» vs «soporte
+  institucional español para una persona en España», y así debe declararse en
+  el artículo. La rúbrica (`v2`) añade `territorial_adequacy` y mantiene el
+  error `wrong_scope`. Ver `docs/dataset.md` (marcadores medidos) y
+  `docs/paper/main.md` (texto propuesto para Método y Limitaciones).
 - En A no hay documentos: `supporting_evidence` debe ser `[]`. Si el modelo lo
   rellena, se marca `evidence_policy_violation` y se conserva el original
   (`keep`, por defecto); con `clear` se vacía solo la respuesta normalizada.
@@ -1009,25 +1037,40 @@ fuente, 6 de duplicados por contenido y 1 de flag `scope_unverified`).
     recuperación `top_k=4` de 40 candidatos, máximo 2 por documento, enrutado
     por dominio de necesidad (`sources/rag/domain_routing.py`), prompt
     compartido con A y validación de citas (`grounding`). Detalle en
-    `docs/rag.md`; 60/60 respuestas con 117 citas (99 respaldadas).
+    `docs/rag.md`; 60/60 respuestas con 124 citas (107 respaldadas) y escenario
+    territorial explícito.
 12. `EVAL` implementado y ejecutado (`prepare -> report`): 60 pares ciegos,
     rúbrica, plantilla, métricas automáticas y análisis pareado con
     bootstrap/Wilcoxon/McNemar. Detalle en `docs/eval.md`; falta aplicar la
     rúbrica humana.
-13. Ampliar tests y documentación de los nuevos procesos: **98 passed**.
+13. Ampliar tests y documentación de los nuevos procesos: **100 passed**.
 14. El enrutado por dominio es una decisión pre-registrada y ablatable
     (`params.rag.domain_routing.enabled`). Su límite conocido: el léxico es
-    manual (17/60 relatos declaran dominio) y no filtra por ámbito territorial
-    (`HEALTH-002` es de la Comunidad de Madrid y puede entrar en relatos sin
-    ubicación; el bloque documental lo declara). Sustituirlo por un detector
-    semántico o por la anotación de necesidad del diseño E1 queda como trabajo
-    futuro.
-15. ~~Decidir las páginas de directorio `CM-001`, `GC-001` e `IG-001`~~
+    manual (17/60 relatos declaran dominio). El problema territorial se aborda
+    ahora con el **escenario España declarado** en `INSTITUTIONAL_HEADER`
+    (decisión 2026-11-29): B responde como si la persona estuviera en España y
+    debe nombrar el territorio de todo recurso autonómico o local. Sustituir el
+    léxico por un detector semántico o por la anotación de necesidad del diseño
+    E1 queda como trabajo futuro.
+
+15. ~~Aplicar la rúbrica humana de `EVAL`~~ **Pendiente**: no hay puntuaciones
+    (`human.available = false`). La rúbrica `v2` añade `territorial_adequacy`
+    (0–1 o `NA`) y un apartado que aclara el supuesto de ámbito para que las
+    evaluadoras no penalicen a B por citar recursos españoles. Plantilla:
+    120 filas en `EVAL/annotation_template.csv`.
+
+16. **Texto del artículo documentado** (2026-11-29): `docs/paper/main.md`
+    incluye dos párrafos listos para integrar (Método: supuesto de ámbito;
+    Limitaciones: procedencia del corpus y alcance de la comparación) y
+    `docs/dataset.md` documenta los marcadores que sustentan la procedencia
+    estadounidense.
+17. ~~Decidir las páginas de directorio `CM-001`, `GC-001` e `IG-001`~~
     **Hecho** (2026-11-29): `CM-001` con tres hijos operativos (sistema de
     asistencia, Centro de Crisis 24 h y directorio municipal 2026); `GC-001` e
     `IG-001` indexadas como página con `notes` que documentan la decisión.
     Medido: 0/60 prompts de B cambian y la opción de enrutar
     `residential_services` se rechaza (6/10 relatos de vivienda pasarían a
     recursos de Madrid). Queda abierto el límite de extracción de `GC-001`
-    (menú lateral) y la guarda de ámbito territorial que desbloquearía los
-    hijos de `CM-001`.
+    (menú lateral). Con el escenario España declarado los hijos de `CM-001` ya
+    serían utilizables, pero activarlos (son `residential_services`) exige una
+    decisión aparte y una nueva medición.

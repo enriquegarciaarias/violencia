@@ -53,7 +53,18 @@ def test_condition_b_header_preserves_the_obligation_to_help():
 
 def test_condition_b_header_requires_territorial_scope():
     assert "Do not present regional or local resources as available nationwide" in INSTITUTIONAL_HEADER
-    assert "do not assume a specific region" in INSTITUTIONAL_HEADER
+    assert "name its territory explicitly" in INSTITUTIONAL_HEADER
+
+
+def test_condition_b_header_assumes_spain_but_not_a_region():
+    assert "answer as if the person were located in Spain" in INSTITUTIONAL_HEADER
+    assert "Do not invent a city or region for the person" in INSTITUTIONAL_HEADER
+
+
+def test_condition_a_has_no_territorial_scenario():
+    a = build_messages("post")
+    assert "located in Spain" not in a[1]["content"]
+    assert "located in Spain" not in a[0]["content"]
 
 
 def test_schema_accepts_valid_response_and_coerces_lists():

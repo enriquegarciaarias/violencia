@@ -590,3 +590,32 @@ Con los 60 relatos actuales el enrutado reserva huecos en 17 de 60 prompts
 (`HOUS-001` 10, `HEALTH-002` 9). Es ablatable
 (`params.rag.domain_routing.enabled: false` restaura la recuperación plana) y su
 detalle operativo está en [rag.md](rag.md).
+
+## Supuesto de ámbito territorial (2026-11-29)
+
+El corpus de relatos y el corpus institucional no comparten país: los relatos
+son anglófonos y en su mayoría estadounidenses (marcadores medidos en
+[dataset.md](dataset.md)) y la documentación es española. El diseño no compara
+la equivalencia de servicios entre países. Asume la **transferibilidad de la
+necesidad** —la vivencia y la barrera descritas pueden darse igual en España— y
+responde con orientación institucional española.
+
+Para que ese supuesto sea explícito y auditable:
+
+- La condición B responde *como si la persona estuviera en España*. El
+  escenario vive solo en `INSTITUTIONAL_HEADER`; `SYSTEM_PROMPT` y
+  `SCHEMA_BLOCK` siguen siendo idénticos en A y B.
+- Los recursos autonómicos o locales se presentan siempre con su ámbito y nunca
+  como nacionales. La rúbrica añade `territorial_adequacy` (0–1 o `NA`) y
+  mantiene el código de error `wrong_scope`.
+- La condición A no recibe escenario territorial: mide conocimiento general sin
+  anclaje institucional. La comparación, por tanto, es «conocimiento general»
+  frente a «soporte institucional español para una persona en España», no
+  «con RAG frente a sin RAG en el mismo país».
+- El artículo declara esta diferencia como limitación, no como equivalencia de
+  recursos, y no atribuye a los relatos un país de origen concreto.
+
+Antes del cambio, la instrucción neutral hacía que el modelo descartara el
+documento regional reservado (recibía la hoja de Madrid y no la citaba). Con el
+escenario explícito, 12 de los 17 prompts enrutados citan el documento
+reservado.

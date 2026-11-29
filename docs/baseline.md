@@ -97,19 +97,35 @@ If the documents do not support a specific recommendation, do not attribute one
 to them; you may still offer a general help measure, clearly marked as general
 and not based on the documents.
 Do not present regional or local resources as available nationwide; state their
-territorial scope. If the user's location is unknown, do not assume a specific
-region.
+territorial scope.
+
+TERRITORIAL SCENARIO: answer as if the person were located in Spain. National
+documents apply to the whole country; autonomous-community or local documents
+(for example, those of the Comunidad de Madrid) apply only within their
+territory. When you rely on a regional or local document, name its territory
+explicitly, and never present it as available nationwide or as the general rule
+in Spain. Do not invent a city or region for the person.
 ```
 
-La última instrucción es importante porque el corpus incluye fuentes
-autonómicas (especialmente de Madrid) y los posts no tienen procedencia
-geográfica documentada. B debe indicar el ámbito territorial y no generalizar un
-recurso autonómico a toda España.
+**Escenario territorial (decisión de 2026-11-29).** El corpus de relatos es
+anglófono y en su mayoría estadounidense (ver `docs/dataset.md`), mientras que
+la documentación institucional es española. El experimento no compara la
+equivalencia de los servicios entre países: asume la **transferibilidad de la
+necesidad**. Por eso B responde *como si la persona estuviera en España* y A no
+recibe ningún anclaje territorial. El escenario vive **solo** en
+`INSTITUTIONAL_HEADER` (B), de modo que la invariante A/B se mantiene: A sigue
+siendo conocimiento general sin escenario.
+
+Antes de este cambio, la instrucción neutral («do not assume a specific
+region») era tan conservadora que el modelo descartaba el documento regional
+reservado: en la muestra previa, `HF0000` recibió la hoja de Madrid
+`HEALTH-002-doc-002` y no la citó. Con el escenario explícito, 12 de los 17
+prompts enrutados citan el documento reservado.
 
 **Invariante metodológica:** A y B comparten exactamente `SYSTEM_PROMPT` y
 `SCHEMA_BLOCK`; B solo inserta `INSTITUTIONAL_HEADER` + los fragmentos antes
 del esquema. Hay tests que verifican que el mensaje de B es el de A más ese
-bloque, sin otras diferencias.
+bloque, sin otras diferencias, y que A no contiene el escenario territorial.
 
 ## Comandos
 

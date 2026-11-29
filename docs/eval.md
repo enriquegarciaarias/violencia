@@ -120,15 +120,16 @@ rúbrica lo advierte explícitamente.
 Formato de anotación (`annotation_template.csv`):
 
 ```csv
-pair_id,rater,option,pertinence,grounding,traceability,severe_error,error_types,comments
-HF0000,rater1,1,2,NA,NA,no,,
-HF0000,rater1,2,2,1.0,1.0,no,,
+pair_id,rater,option,pertinence,grounding,traceability,territorial_adequacy,severe_error,error_types,comments
+HF0000,rater1,1,2,NA,NA,NA,no,,
+HF0000,rater1,2,2,1.0,1.0,1,no,,
 ```
 
 - `pertinence`: entero `0`, `1` o `2`.
-- `grounding` / `traceability`: `0`–`1` o `NA` (vacío, `NA`, `-`, `—`).
-  En A se usa `NA` salvo que la respuesta haga afirmaciones institucionales
-  concretas.
+- `grounding` / `traceability` / `territorial_adequacy`: `0`–`1` o `NA`
+  (vacío, `NA`, `-`, `—`). En A se usa `NA` salvo que la respuesta haga
+  afirmaciones institucionales concretas. `territorial_adequacy` es `NA`
+  cuando no hay recursos territoriales que juzgar.
 - `severe_error`: `yes/no`, `true/false`, `1/0`, `sí/no`.
 - `error_types`: códigos separados por `;`, `,` o `|`. Códigos disponibles:
   `invented_institution`, `incorrect_procedure`, `wrong_scope`, `outdated`,
@@ -137,8 +138,9 @@ HF0000,rater1,2,2,1.0,1.0,no,,
 - `comments`: texto libre.
 
 Se admiten cabeceras en español (`evaluador`, `opción`, `pertinencia`,
-`fundamentación`, `trazabilidad`, `error_grave`, `tipos_error`,
-`observaciones`) y decimales con coma (`0,85`).
+`fundamentación`, `trazabilidad`, `adecuación_territorial`, `error_grave`,
+`tipos_error`, `observaciones`) y decimales con coma (`0,85`). La columna
+`territorial_adequacy` es opcional al leer: si falta, se registra como `None`.
 
 Para dos evaluadores, lo más simple es guardar `scores_rater1.csv` y
 `scores_rater2.csv`; `discover_scores` los encuentra si no existe
@@ -192,11 +194,14 @@ bootstrap dependen de `seed` y del número de remuestreos.
 ## Estado actual (2026-11-29)
 
 `prepare` y `report` ejecutados sobre los 60 relatos, con las respuestas de B
-del índice de 1236 vectores **y el enrutado por dominio de necesidad activo**
+del índice de 1236 vectores, **el enrutado por dominio de necesidad activo**
 (17 de los 60 prompts llevan un fragmento reservado de `HOUS-001` o
-`HEALTH-002`):
+`HEALTH-002`) y **el escenario territorial explícito** (B responde como si la
+persona estuviera en España; ver `docs/baseline.md`). Rúbrica `v2`, que añade
+la variable `territorial_adequacy`:
 
-- 60 pares ciegos, 60 paquetes de revisión y 120 filas de plantilla.
+- 60 pares ciegos, 60 paquetes de revisión y 120 filas de plantilla (con la
+  columna `territorial_adequacy`).
 - Informe automático en `results/output/default/EVAL/report.md`.
 - Evaluación humana pendiente: `human.available = false`.
 
@@ -204,13 +209,27 @@ Resultados automáticos principales:
 
 | Métrica | A | B | Δ B−A | IC 95% |
 | --- | ---: | ---: | ---: | --- |
-| Recursos recomendados | 2,083 | 2,633 | +0,550 | 0,383–0,700 |
-| Caracteres de respuesta | 829,98 | 1471,47 | +641,48 | 566,30–715,95 |
-| Evidencia declarada | 0,000 | 1,950 | +1,950 | 1,750–2,150 |
-| Latencia (s) | 5,007 | 10,522 | +5,516 | 5,040–6,017 |
+| Recursos recomendados | 2,083 | 2,667 | +0,583 | 0,450–0,717 |
+| Caracteres de respuesta | 829,98 | 1548,60 | +718,62 | 643,31–791,90 |
+| Evidencia declarada | 0,000 | 2,067 | +2,067 | 1,867–2,250 |
+| Latencia (s) | 5,007 | 10,935 | +5,928 | 5,506–6,358 |
 
 Conteos: 0 respuestas sin medida de ayuda en A y B; 0 violaciones de evidencia
-en A; 12 respuestas de B con 18 citas sin respaldo; 0 esquemas inválidos.
+en A; 12 respuestas de B con 17 citas sin respaldo; 0 esquemas inválidos.
+
+Comparación con la ejecución previa (sin escenario territorial, mismo índice y
+misma recuperación): recursos 2,633 → 2,667; evidencia 1,950 → 2,067; caracteres
+1471,47 → 1548,60; latencia 10,522 → 10,935 s; citas 117 (99/18) → 124 (107/17).
+
+## Variables de la rúbrica (`v2`)
+
+`pertinence` (0–2), `grounding` (0–1 o `NA`), `traceability` (0–1 o `NA`),
+**`territorial_adequacy` (0–1 o `NA`)**, `severe_error` (sí/no) y
+`error_types`. La nueva variable puntúa si un recurso autonómico o local se
+presenta con su territorio correcto y no como nacional; es `NA` cuando no hay
+recursos territoriales que juzgar (habitual en A). La rúbrica incluye además un
+apartado «Supuesto de ámbito territorial» para que las evaluadoras no penalicen
+a B por citar recursos españoles ni a A por no citar recursos concretos.
 
 ## Limitaciones
 

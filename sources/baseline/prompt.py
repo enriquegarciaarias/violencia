@@ -8,6 +8,15 @@ Invariante metodológica: ``SYSTEM_PROMPT`` y ``SCHEMA_BLOCK`` son idénticos en
 A y B; B solo inserta ``INSTITUTIONAL_HEADER`` + los fragmentos recuperados
 antes del esquema. No debe haber instrucciones específicas de A fuera del
 bloque común.
+
+Supuesto de ámbito (decisión de 2026-11-29): los relatos del dataset son
+anglófonos y en su mayoría estadounidenses, mientras que el corpus
+institucional es español. Se asume la **transferibilidad de la necesidad**
+(la vivencia puede darse igual en España) y la condición B responde *como si
+la persona estuviera en España*; por eso el escenario territorial vive solo en
+``INSTITUTIONAL_HEADER`` (B). A no recibe escenario: sigue siendo conocimiento
+general sin anclaje territorial. B debe declarar el territorio de todo recurso
+autonómico o local y no presentarlo como nacional.
 """
 from __future__ import annotations
 
@@ -49,7 +58,9 @@ Distinguish between information supported by these documents and information tha
 For every institutional claim, identify its source.
 In supporting_evidence, include only short verbatim excerpts copied exactly from the documents below, prefixed with the document number (e.g. "[DOC 1]"). Do not paraphrase and do not add claims that are not in the excerpt. If no excerpt supports a claim, do not include that claim in supporting_evidence.
 If the documents do not support a specific recommendation, do not attribute one to them; you may still offer a general help measure, clearly marked as general and not based on the documents.
-Do not present regional or local resources as available nationwide; state their territorial scope. If the user's location is unknown, do not assume a specific region."""
+Do not present regional or local resources as available nationwide; state their territorial scope.
+
+TERRITORIAL SCENARIO: answer as if the person were located in Spain. National documents apply to the whole country; autonomous-community or local documents (for example, those of the Comunidad de Madrid) apply only within their territory. When you rely on a regional or local document, name its territory explicitly, and never present it as available nationwide or as the general rule in Spain. Do not invent a city or region for the person."""
 
 
 def build_user_prompt(post_text: str, context: str | None = None) -> str:
