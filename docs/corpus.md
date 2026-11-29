@@ -31,8 +31,8 @@ un directorio de centros, y la página descriptiva solo ofrece PDF por CCAA de
 2017/2018. El tercer sector (`NETWORK-001`) no se incluye.
 
 **Estado (2026-11-29):** 18 fuentes seleccionadas y descargadas (15 del
-manifiesto + `WEB-001` + `HEALTH-002` + `HOUS-001`), 0 fallos y **34
-documentos** en `documents.jsonl`. **28 documentos son indexables**.
+manifiesto + `WEB-001` + `HEALTH-002` + `HOUS-001`), 0 fallos y **37
+documentos** en `documents.jsonl`. **31 documentos son indexables**.
 `review_queue.jsonl` está vacío; `review_decisions.jsonl` es la worklist
 humana, con 18 filas y todas las decisiones tomadas. `JUST-001` se aprobó con
 cinco PDF hijos y `SAN-001` con dos; `SAN-002-doc-002` quedó fuera por
@@ -45,8 +45,42 @@ violencia sexual reciente, Madrid) se indexa como hijo con
 Vivienda) se indexa filtrado a los arts. 124-131 vía
 `params.index.article_filters`; el resto de la norma no entra.
 
-`INDEX` se regeneró (1206 fragmentos, 28 documentos). `RAG` no cambió: ninguna
-de las 60 consultas recupera `HOUS-001` ni `HEALTH-002` (ver `docs/rag.md`).
+**Páginas de directorio (2026-11-29).** `CM-001-doc-001` (red de atención
+integral de la Comunidad de Madrid) se indexa como página porque describe los
+tipos de recurso de la red, y además se materializan tres hijos con el
+contenido operativo:
+
+| Hijo | Contenido | Caracteres |
+|---|---|---|
+| `CM-001-doc-002` | Sistema autonómico de asistencia integral (2023) | 27.183 |
+| `CM-001-doc-003` | Centro de Crisis 24 h (900 599 316) | 947 |
+| `CM-001-doc-004` | Directorio 2026 de Puntos Municipales del Observatorio Regional | 13.844 |
+
+`CM-001-doc-004` es el directorio de centros que faltaba: una fila por
+municipio o mancomunidad con teléfono, horario y dirección. Se descartaron las
+dos estrategias 2016-2021 enlazadas (caducadas) y la versión EN/FR de la red de
+2017 (variante de idioma y desactualizada).
+
+`GC-001-doc-001` (Guardia Civil) e `IG-001-doc-001` (016) se indexan como
+página. En `GC-001` el texto sustantivo es la respuesta policial (062, Centros
+Operativos de Servicios, patrullas, EMUME y equipos VIOGEN, medidas de
+protección); no tiene PDF hijos y el CSV con direcciones de las EMUME no es
+procesable por el extractor (solo HTML y PDF). En `IG-001` el texto es la
+descripción completa del servicio (canales, horarios, idiomas, accesibilidad);
+sus 31 PDF son logotipos, tarjetas del número y un único folleto en 20 idiomas,
+es decir, material promocional y variantes de idioma.
+
+Limitación conocida de `GC-001`: la página es un diseño de dos columnas y
+`_extract_main_region` toma el contenedor `.content` completo, así que **5 de
+sus 13 fragmentos son el menú lateral**. Se midió un filtro genérico por
+densidad de enlaces: descartaría también tablas legítimas (protocolos
+`SAN-001`, anexos del BOE), así que no se aplicó; corregirlo exige un
+extractor de *boilerplate* por columnas.
+
+`INDEX` se regeneró (1236 fragmentos, 31 documentos; 30 vectores nuevos). `RAG`
+no cambió ningún prompt: los hijos de `CM-001` quedan en los puestos 17-40 de
+la selección global y sus `support_domain` no están en los dominios enrutados
+(ver `docs/rag.md`).
 
 ## Comandos
 

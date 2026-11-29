@@ -1,5 +1,40 @@
 # Changelog — violencia
 
+## [0.8.1] — 2026-11-29
+
+### Cambiado
+
+- Páginas de directorio resueltas en `CORPUS/review_decisions.jsonl` (sin
+  tocar las otras 15 decisiones humanas):
+  - `CM-001-doc-001` se indexa como página y aporta tres hijos nuevos:
+    `CM-001-doc-002` (sistema autonómico de asistencia integral, 2023,
+    27.183 caracteres), `CM-001-doc-003` (Centro de Crisis 24 h, 900 599 316,
+    947 caracteres) y `CM-001-doc-004` (directorio 2026 de Puntos Municipales
+    del Observatorio Regional, 13.844 caracteres, con teléfono, horario y
+    dirección por municipio).
+  - `GC-001-doc-001` e `IG-001-doc-001` se indexan como página; las `notes`
+    documentan por qué no se extraen hijos (062/COS/EMUME y servicio 016 son el
+    contenido sustantivo; el CSV de EMUME no es procesable y los 31 PDF de
+    `IG-001` son logotipos, tarjetas y 20 variantes de idioma).
+- `CORPUS`: 18 fuentes, **37 documentos**, **31 indexables**, 0 pendientes.
+- `INDEX`: 31 documentos → **1236 fragmentos → 1236 vectores** (1206 de caché,
+  30 nuevos; los tres hijos de `CM-001` aportan 19 + 1 + 10).
+- `RAG`: 0 generados y 60 reutilizados; los hijos nuevos no cambian ningún
+  prompt (quedan en los puestos 17-40 de la selección global y sus
+  `support_domain` no están en los dominios enrutados).
+- `EVAL`: 60 pares ciegos regenerados; el informe automático no cambia porque
+  las respuestas de B son idénticas.
+
+### Descartado (medido)
+
+- Añadir `residential_services` al dominio `housing` para que entre la red
+  madrileña: en 6 de 10 relatos con vivienda detectada, `CM-001` desplazaría a
+  `HOUS-001` en relatos que no mencionan Madrid. Rechazado por el principio
+  territorial.
+- Filtro genérico de fragmentos de menú por densidad de líneas: descartaría
+  tablas legítimas de `SAN-001` y anexos del BOE. Queda documentado como
+  limitación de extracción de `GC-001`.
+
 ## [0.8.0] — 2026-11-29
 
 ### Añadido

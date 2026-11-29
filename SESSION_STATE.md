@@ -1,14 +1,87 @@
 # violencia - Estado de Sesión
 **Fecha:** 2026-11-29
-**Última actualización:** enrutado por dominio de necesidad en la condición B
-(`sources/rag/domain_routing.py` + filtro `support_domain` en el retriever):
-**17 de los 60 prompts** llevan un fragmento reservado (`HOUS-001` 10,
-`HEALTH-002` 9) y los otros 43 quedan byte-idénticos. `RAG` regeneró 17
-respuestas (117 citas, 99 respaldadas) y `EVAL` los 60 pares. Antes del
-enrutado, `RAG` reutilizaba las 60 respuestas porque **0/60 consultas
-recuperaban las dos fuentes nuevas**. `CORPUS`: 18 fuentes, 34 documentos, 28
-indexables, 0 pendientes; `INDEX`: 1206 fragmentos/vectores. `HOUS-002` queda
-como hueco documentado.
+**Última actualización:** páginas de directorio resueltas (`CM-001`, `GC-001`,
+`IG-001`). `CM-001` se indexa como página **y** aporta tres hijos nuevos
+(sistema autonómico de asistencia, Centro de Crisis 24 h y directorio municipal
+2026); `GC-001` e `IG-001` se indexan como página con decisión documentada en
+sus `notes`. Corpus: 18 fuentes, **37 documentos**, **31 indexables**, 0
+pendientes; `INDEX`: **1236 fragmentos/vectores**. `RAG` no cambió ningún
+prompt (0 de 60) y `EVAL` regeneró los 60 pares sin cambios en el informe
+automático. El enrutado por dominio sigue con 17/60 prompts con hueco reservado
+(`HOUS-001` 10, `HEALTH-002` 9).
+
+---
+
+## ✅ Sesión 2026-11-29 (ter) — páginas de directorio y corpus cerrado
+
+### Qué salió bien
+
+- **`CM-001` resuelto con contenido operativo.** La página describe la red
+  madrileña (centros de emergencia, casas de acogida, pisos tutelados, CAVAS y
+  puntos municipales), así que se indexa; además se materializaron tres hijos
+  que sí son documentos: `CM-001-doc-002` (sistema autonómico de asistencia
+  integral, 2023, 27.183 caracteres), `CM-001-doc-003` (ficha del Centro de
+  Crisis 24 h, teléfono 900 599 316, 947 caracteres) y `CM-001-doc-004`
+  (directorio 2026 de Puntos Municipales del Observatorio Regional, 13.844
+  caracteres, con teléfono, horario y dirección por municipio). Este último
+  cubre el hueco de «directorio de centros» que `HOUS-002` dejó abierto.
+- **Se descartaron los hijos sin valor** tras inspeccionarlos: las dos
+  estrategias 2016-2021 (`BVCM013958` de violencia de género y `BVCM013992` de
+  trata) están caducadas y la red de refugios de 2017 solo existe en EN/FR
+  (misma guía, variante de idioma).
+- **`GC-001` e `IG-001` cerrados como página.** `GC-001` contiene el contenido
+  sustantivo de la respuesta policial (062, Centros Operativos de Servicios,
+  patrullas, EMUME, equipos VIOGEN, medidas de protección); no tiene PDF hijos y
+  el CSV de direcciones de las EMUME no es procesable (el extractor solo acepta
+  HTML y PDF). `IG-001` es la descripción completa del 016; sus 31 PDF son
+  logotipos, tarjetas del número y un único folleto en 20 idiomas.
+- **Se conservaron las 18 decisiones humanas.** Solo se editaron las tres filas
+  afectadas de `review_decisions.jsonl` (copia previa en
+  `/tmp/opencode/review_decisions.backup-20261129.jsonl`).
+- **Pipeline regenerado:** `CORPUS` 37 documentos / 31 indexables / 0
+  pendientes; `INDEX` 1236 fragmentos (1206 de caché, 30 nuevos, 0 fallos);
+  `RAG` 0 generados y 60 reutilizados; `EVAL` 60 pares. Tests: **98 passed**.
+
+### Qué falló o requirió corrección
+
+- **Los hijos de `CM-001` no cambian la condición B: 0 de 60 prompts.** Sus
+  `support_domain` son `regional_service_network`, `psychosocial_support` y
+  `residential_services`, fuera de los dos dominios enrutados; en la selección
+  global el mejor fragmento aparece en los puestos 17-40. La mejora de corpus
+  es real pero queda latente.
+- **Alternativa medida y rechazada.** Añadir `residential_services` al dominio
+  `housing` haría que la red madrileña ocupase el hueco reservado en **6 de 10**
+  relatos con vivienda detectada (desplazando a `HOUS-001`), incluso sin mención
+  de Madrid. Contradice el principio territorial; no se aplicó.
+- **Menú lateral de `GC-001`.** La página es de dos columnas y
+  `_extract_main_region` toma `.content` completo: **5 de 13 fragmentos son
+  menú**. Se probó un filtro genérico por densidad de enlaces y se descartó
+  porque también eliminaría tablas legítimas (`SAN-001`) y anexos del BOE
+  (listas de juzgados). Limitación documentada; exige un extractor por columnas.
+- **Aviso informativo que se mantiene:** `GC-001` e `IG-001` siguen emitiendo
+  «página de directorio aprobada sin hijos: se indexará el texto de la página».
+  Es correcto: refleja la decisión, no un pendiente.
+
+### Próximos pasos
+
+1. Aplicar la rúbrica humana de `EVAL` (dos evaluadores independientes).
+2. Guarda de ámbito territorial para desbloquear `HEALTH-002` y los hijos de
+   `CM-001` en relatos sin ubicación (y decidir si `residential_services` entra
+   en el dominio `housing`).
+3. Cerrar la validación ética y de procedencia del dataset con UNED.
+4. Mejorar la extracción de `GC-001` (menú de dos columnas) si se quiere subir
+   la precisión del contexto.
+
+### Estado para reanudar
+
+- Comandos:
+  - `.venv/bin/python -m pytest -q` → 98 passed
+  - `python main.py --proc CORPUS --subject default --step review` → reaplica
+    las 18 decisiones (idempotente)
+  - `python main.py --proc INDEX --subject default` → reutiliza 1236 vectores
+  - `python main.py --proc RAG --subject default` → 60 reutilizados
+  - `python main.py --proc EVAL --subject default` → 60 pares + informe
+- No regenerar `review_decisions.jsonl` sin conservar las 18 decisiones.
 
 ---
 

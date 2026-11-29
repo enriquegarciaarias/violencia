@@ -144,9 +144,9 @@ lo recalcula.
 
 ## Estado actual (2026-11-29)
 
-- **28 documentos indexables** de `CORPUS` → **1206 fragmentos** → **1206
-  vectores** (dimensión 1024), **0 fallos**; 1192 vectores reutilizados de
-  caché y 14 nuevos.
+- **31 documentos indexables** de `CORPUS` → **1236 fragmentos** → **1236
+  vectores** (dimensión 1024), **0 fallos**; 1206 vectores reutilizados de
+  caché y 30 nuevos.
 - `index.faiss` con `IndexFlatIP` (coseno) y `chunks.jsonl` con trazabilidad
   por documento y artículo.
 - `HOUS-001` entra filtrado a los arts. 124-131 (11 fragmentos de 11.668
@@ -154,6 +154,8 @@ lo recalcula.
   general de vivienda.
 - `HEALTH-002-doc-002` aporta 3 fragmentos (hoja de atención urgente a
   violencia sexual reciente, Madrid).
+- Los tres hijos de `CM-001` aportan 30 fragmentos: sistema autonómico de
+  asistencia (19), Centro de Crisis 24 h (1) y directorio municipal 2026 (10).
 - Comprobación de recuperación: consultas sobre denuncia, 016, acreditación y
   derechos laborales devuelven fragmentos de `SAN-002`, `IG-001`, `IG-003`,
   `IG-004`, `BOE-001`, `BOE-002` y `BOE-005`, como se espera.
@@ -197,7 +199,7 @@ ruta absoluta.
   `chunks.jsonl`.
 - No hay detección de idioma ni OCR: los PDF escaneados sin texto no llegan a
   `INDEX` porque `CORPUS` no los marca como indexables.
-- El índice es exacto y plano; con este corpus (1206 fragmentos) no hace
+- El índice es exacto y plano; con este corpus (1236 fragmentos) no hace
   falta IVF/HNSW.
 - `RAG` (condición B) y `EVAL` ya consumen este índice. La rúbrica humana de
   `EVAL` sigue pendiente.

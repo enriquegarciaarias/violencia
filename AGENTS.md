@@ -42,8 +42,8 @@ sobre el patrón común heredado de **PSRI** y **SLIP**. Proporciona:
   humana, métricas automáticas, acuerdo entre evaluadores y análisis pareado
   (bootstrap, Wilcoxon y McNemar).
 - **Estado (2026-11-29):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
-  v1.1, `CORPUS` (18 fuentes, 34 documentos, 28 indexables, 0 pendientes),
-  `INDEX` (28 documentos → 1206 fragmentos → 1206 vectores), `RAG` (condición
+  v1.1, `CORPUS` (18 fuentes, 37 documentos, 31 indexables, 0 pendientes),
+  `INDEX` (31 documentos → 1236 fragmentos → 1236 vectores), `RAG` (condición
   B con enrutado por dominio, 60/60 respuestas, 0 fallos, 17 prompts con
   `HOUS-001`/`HEALTH-002`) y `EVAL` (60 pares ciegos, métricas
   automáticas e informe pareado; rúbrica humana pendiente) implementados y
@@ -333,8 +333,8 @@ detalle vive en `review_queue.jsonl`/`documents.jsonl`. Detalle en
 `docs/corpus.md`.
 
 **Estado actual (2026-11-29):** 18 fuentes (15 del manifiesto + `WEB-001`
-manual + `HEALTH-002` + `HOUS-001`) descargadas y extraídas, 0 fallos y **34
-documentos** (18 fuentes + 16 hijos); **28 indexables** y **0 pendientes**.
+manual + `HEALTH-002` + `HOUS-001`) descargadas y extraídas, 0 fallos y **37
+documentos** (18 fuentes + 19 hijos); **31 indexables** y **0 pendientes**.
 `review_queue.jsonl` está vacío; `review_decisions.jsonl` tiene 18 filas con
 decisiones humanas. `HEALTH-002-doc-002` es la hoja informativa de atención
 sanitaria urgente a víctimas de violencia sexual reciente de la Comunidad de
@@ -343,6 +343,21 @@ Madrid (`BVCM050737.pdf`), indexada como hijo con `index_parent: false`.
 Vivienda 2026-2030); se indexa **solo** la Sección 2.ª (arts. 124-131) con
 `params.index.article_filters`. `HOUS-002` queda como hueco documentado: DERA
 es estadística agregada, no directorio de centros.
+
+**Páginas de directorio resueltas (2026-11-29):** `CM-001-doc-001` se indexa
+(describe los tipos de recurso de la red madrileña) **y** aporta tres hijos
+operativos: `CM-001-doc-002` (sistema autonómico de asistencia integral, 2023),
+`CM-001-doc-003` (Centro de Crisis 24 h, 900 599 316) y `CM-001-doc-004`
+(directorio 2026 de Puntos Municipales del Observatorio Regional, con teléfono,
+horario y dirección por municipio). Se descartaron las estrategias 2016-2021
+(caducadas) y la versión EN/FR de 2017 (variante de idioma). `GC-001-doc-001`
+y `IG-001-doc-001` se mantienen indexadas como página: su texto es el
+contenido sustantivo (062/COS/EMUME y servicio 016) y no tienen hijos con más
+contenido en español; sus 31 PDF son logotipos, tarjetas y variantes de idioma.
+Limitación conocida: la extracción de `GC-001` incluye el menú lateral
+(5 de 13 fragmentos) porque `.content` mezcla dos columnas y no se reescribió
+el extractor a mitad del experimento.
+
 `JUST-001` se aprobó con cinco PDF hijos; `SAN-001` con dos PDF hijos
 (`SAN-001-doc-002` y `SAN-001-doc-003`); `SAN-002-doc-002` quedó fuera por
 duplicado exacto de `SAN-001-doc-002`. `WEB-001-doc-001` (Observatorio Estatal) se aprueba
@@ -383,10 +398,11 @@ hash de contenido, y construye un `faiss.IndexFlatIP` (coseno). Salidas en
 `failed.jsonl` y `manifest.json`. Configuración en `params.index`. Detalle en
 `docs/index.md`.
 
-**Estado actual (2026-11-29):** 28 documentos indexables → **1206 fragmentos**
-→ **1206 vectores** (dim 1024, `faiss_flat_ip`, coseno), **0 fallos**; 1192
-reutilizados de caché y 14 nuevos. `HOUS-001` aporta 11 fragmentos (arts.
-124-131) y `HEALTH-002-doc-002` otros 3. Los
+**Estado actual (2026-11-29):** 31 documentos indexables → **1236 fragmentos**
+→ **1236 vectores** (dim 1024, `faiss_flat_ip`, coseno), **0 fallos**; 1206
+reutilizados de caché y 30 nuevos. `HOUS-001` aporta 11 fragmentos (arts.
+124-131), `HEALTH-002-doc-002` otros 3 y los tres hijos de `CM-001` suman 30
+(19 + 1 + 10). Los
 índices de PDF con líneas de puntos se sanean antes de vectorizar y, si se
 agota el contexto, el texto se parte y se promedia. `RAG` (B) y `EVAL` ya
 consumen este índice.
@@ -432,14 +448,27 @@ clínica urgente (el protocolo profesional `SAN-002` y el marco legal `BOE-005`
 quedan fuera a propósito). `RETRIEVAL_VERSION = 2`.
 
 **Estado actual (2026-11-29):** 60/60 respuestas, 0 fallos y 0 fallbacks
-sobre el índice de 1206 vectores con enrutado por dominio; **17 generadas y 43
+sobre el índice de 1236 vectores con enrutado por dominio; **17 generadas y 43
 reutilizadas**; 117 citas (99 respaldadas, 18 sin respaldo en 12 respuestas,
 marcadas con `keep`), contexto medio de 7.784 caracteres y latencia media de
 10,52 s. El enrutado reserva 19 huecos en 17 de los 60 prompts: `HOUS-001` 10
 veces (arts. 124, 125, 126 y 128 según el relato) y `HEALTH-002` 9 veces;
 `HF0136` y `HF0247` activan los dos dominios. Los otros 43 prompts son
 byte-idénticos a la ejecución sin enrutado, en la que **0/60** relatos recibían
-`HOUS-001` o `HEALTH-002`. Tests globales: **98 passed**.
+`HOUS-001` o `HEALTH-002`.
+
+**Efecto de los hijos de `CM-001` (medido, 2026-11-29):** tras añadir los tres
+hijos al índice, `RAG --step prepare` volvió a recuperar los 60 prompts y
+**ninguno cambió** (0 generados, 60 reutilizados). Motivo: sus etiquetas de
+`support_domain` son `regional_service_network`/`psychosocial_support`/
+`residential_services`, fuera de los dos dominios enrutados, y en la selección
+global quedan en los puestos 17-40. Se midió la alternativa de añadir
+`residential_services` al dominio `housing`: en **6 de 10** relatos de vivienda
+la red madrileña ganaría el hueco reservado y desplazaría a `HOUS-001`, es
+decir, metería recursos autonómicos en relatos sin ubicación; se rechazó por el
+principio territorial del proyecto. Los hijos quedan como capacidad latente
+hasta que exista una guarda de ámbito territorial. Tests globales: **98
+passed**.
 
 ### Evaluación pareada — EVAL
 
@@ -948,11 +977,12 @@ fuente, 6 de duplicados por contenido y 1 de flag `scope_unverified`).
 3. Manifiesto v1.1 de fuentes RAG generado y validado; quedan huecos explícitos
    y la revisión de contenido de las fuentes (ver `docs/rag_sources_review.md`).
 4. `CORPUS/review_decisions.jsonl` no tiene pendientes (2026-11-29): 18
-   decisiones humanas, 34 documentos y 28 indexables; `WEB-001` resuelto con
+   decisiones humanas, 37 documentos y 31 indexables; `WEB-001` resuelto con
    `index_parent: false` + hijo RD 752/2022; `SAN-001` y `JUST-001` resueltos
    con sus PDF hijos; `HEALTH-002` resuelto con la hoja informativa
    `BVCM050737.pdf` (`index_parent: false`); `HOUS-001` verificado e indexado
-   solo en los arts. 124-131.
+   solo en los arts. 124-131; `CM-001` resuelto con tres hijos
+   (`CM-001-doc-002/003/004`); `GC-001` e `IG-001` se indexan como página.
 5. `HOUS-002` queda como **hueco documentado** (2026-11-29): DERA es
    estadística agregada por CCAA, no un directorio de centros, y la página
    descriptiva solo ofrece PDF de 2017/2018. El hueco de vivienda se cubre con
@@ -992,3 +1022,12 @@ fuente, 6 de duplicados por contenido y 1 de flag `scope_unverified`).
     ubicación; el bloque documental lo declara). Sustituirlo por un detector
     semántico o por la anotación de necesidad del diseño E1 queda como trabajo
     futuro.
+15. ~~Decidir las páginas de directorio `CM-001`, `GC-001` e `IG-001`~~
+    **Hecho** (2026-11-29): `CM-001` con tres hijos operativos (sistema de
+    asistencia, Centro de Crisis 24 h y directorio municipal 2026); `GC-001` e
+    `IG-001` indexadas como página con `notes` que documentan la decisión.
+    Medido: 0/60 prompts de B cambian y la opción de enrutar
+    `residential_services` se rechaza (6/10 relatos de vivienda pasarían a
+    recursos de Madrid). Queda abierto el límite de extracción de `GC-001`
+    (menú lateral) y la guarda de ámbito territorial que desbloquearía los
+    hijos de `CM-001`.

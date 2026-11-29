@@ -154,3 +154,34 @@ Formato: `## YYYY-MM-DD` y viñetas `- **Acción** — comando → resultado.`
 - **`EVAL` regenerado** — `python main.py --proc EVAL --subject default` → 60
   pares ciegos y informe automático (recursos 2,633 vs 2,083; evidencia 1,950
   vs 0,000). Rúbrica humana pendiente. Tests: **98 passed**.
+- **Páginas de directorio resueltas (`CM-001`, `GC-001`, `IG-001`)** — se
+  inspeccionaron las tres páginas en `CORPUS/documents.jsonl` y sus enlaces
+  antes de decidir. `CM-001-doc-001` (red de atención integral de Madrid) se
+  indexa como página y se le añadieron tres hijos con `include_children` en
+  `review_decisions.jsonl`: sistema autonómico de asistencia integral (2023),
+  ficha del Centro de Crisis 24 h (900 599 316) y directorio 2026 de Puntos
+  Municipales del Observatorio Regional (teléfono, horario y dirección por
+  municipio). Se descartaron las estrategias 2016-2021 (caducadas) y la red de
+  refugios de 2017 en EN/FR. `GC-001` e `IG-001` se indexan como página: su
+  texto es el contenido sustantivo (062/COS/EMUME y servicio 016) y sus PDF son
+  logotipos, tarjetas y variantes de idioma. `python main.py --proc CORPUS
+  --subject default --step review` → 3 hijos nuevos, 37 documentos, 31
+  indexables, 0 pendientes.
+- **Filtro de menú descartado por medición** — GC-001 es de dos columnas y
+  `_extract_main_region` toma `.content` completo (5 de 13 fragmentos son
+  menú). Un filtro por densidad de líneas cortas eliminaría también tablas
+  legítimas de `SAN-001` y anexos del BOE, así que no se aplicó; queda como
+  limitación documentada.
+- **`INDEX` y `RAG` regenerados** — `python main.py --proc INDEX --subject
+  default` → 31 documentos, 1236 fragmentos, 1236 vectores (1206 de caché, 30
+  nuevos). `python main.py --proc RAG --subject default` → 0 generados y 60
+  reutilizados: los hijos de `CM-001` no cambian ningún prompt porque sus
+  `support_domain` (`regional_service_network`, `psychosocial_support`,
+  `residential_services`) quedan fuera de los dominios enrutados y en la
+  selección global ocupan los puestos 17-40.
+- **Opción `residential_services` medida y rechazada** — añadirla al dominio
+  `housing` haría que la red madrileña ganase el hueco reservado en 6 de 10
+  relatos con vivienda detectada, desplazando a `HOUS-001` en relatos que no
+  mencionan Madrid. Contradice el principio territorial del proyecto; queda
+  pendiente una guarda de ámbito. `python main.py --proc EVAL --subject
+  default` → 60 pares e informe automático sin cambios. Tests: **98 passed**.

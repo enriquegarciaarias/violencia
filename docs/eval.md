@@ -192,7 +192,7 @@ bootstrap dependen de `seed` y del número de remuestreos.
 ## Estado actual (2026-11-29)
 
 `prepare` y `report` ejecutados sobre los 60 relatos, con las respuestas de B
-del índice de 1206 vectores **y el enrutado por dominio de necesidad activo**
+del índice de 1236 vectores **y el enrutado por dominio de necesidad activo**
 (17 de los 60 prompts llevan un fragmento reservado de `HOUS-001` o
 `HEALTH-002`):
 

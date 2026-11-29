@@ -7,7 +7,7 @@ las respuestas congeladas y trazables para `EVAL`.
 
 ## Estado
 
-**Reejecutada (2026-11-29) sobre el índice de 1206 vectores con enrutado por
+**Reejecutada (2026-11-29) sobre el índice de 1236 vectores con enrutado por
 dominio de necesidad (`retrieval_version = 2`).** 60/60 respuestas, 0 fallos y
 0 fallbacks (`qwen3:8b` en todas); **17 generadas y 43 reutilizadas**, porque el
 enrutado solo cambia el contexto de los relatos que declaran una necesidad de
@@ -43,6 +43,22 @@ enrutado:** 0 generadas y 60 reutilizadas; **ninguna consulta recuperaba
 `HOUS-001` ni `HEALTH-002`** (0/60 en el `top_k=4`). Ese 0/60 es la motivación
 del enrutado: los dos documentos nuevos existían en el índice pero quedaban en
 los puestos 7-30 de la similitud coseno.
+
+**Hijos de `CM-001` (2026-11-29): 0 de 60 prompts cambian.** Tras aprobar los
+tres hijos de la red madrileña (`CM-001-doc-002/003/004`, 30 fragmentos nuevos),
+`prepare` volvió a recuperar los 60 relatos y produjo **60 prompts
+byte-idénticos** (0 generados, 60 reutilizados). La causa es doble: sus
+`support_domain` son `regional_service_network`, `psychosocial_support` y
+`residential_services`, que no están en los dominios enrutados, y en la
+selección global el mejor fragmento (`CM-001-doc-002`) aparece en los puestos
+17-40 de 14 relatos. Se midió la alternativa de añadir `residential_services`
+al dominio `housing`: en **6 de 10** relatos con vivienda detectada el fragmento
+reservado pasaría a ser de `CM-001` (la red de la Comunidad de Madrid) en lugar
+de `HOUS-001` (Plan Estatal de Vivienda), incluso cuando el relato no menciona
+Madrid. Se **rechazó** por el principio territorial del proyecto: los recursos
+autonómicos no deben presentarse como nacionales. Los hijos quedan en el índice
+como capacidad latente, disponible cuando exista una guarda de ámbito
+territorial (o para consultas que mencionen Madrid explícitamente).
 
 ## Entrada
 

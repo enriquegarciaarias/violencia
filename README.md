@@ -8,8 +8,8 @@ Esqueleto base del proyecto **violencia**, construido sobre el patrón común
 heredado de los proyectos **PSRI** y **SLIP**.
 
 **Estado (2026-11-29):** `INGEST`, `BASELINE` (condición A),
-`CORPUS` (18 fuentes, 34 documentos, 28 indexables, 0 pendientes),
-`INDEX` (28 documentos → 1206 fragmentos → 1206 vectores),
+`CORPUS` (18 fuentes, 37 documentos, 31 indexables, 0 pendientes),
+`INDEX` (31 documentos → 1236 fragmentos → 1236 vectores),
 `RAG` (condición B, 60/60 respuestas, 0 fallos) y `EVAL` (60 pares ciegos,
 métricas automáticas e informe pareado; rúbrica humana pendiente) ejecutados.
 El diario cronológico de acciones está en [docs/diary.md](docs/diary.md).
@@ -205,11 +205,14 @@ Salidas en `results/output/{subject}/RAG/`: `prompts.jsonl`,
 `responses.jsonl`, `failed.jsonl` y `manifest.json`. Detalle en
 [docs/rag.md](docs/rag.md).
 
-**Estado (2026-11-29):** 60/60 respuestas, 0 fallos con el índice de 1206
+**Estado (2026-11-29):** 60/60 respuestas, 0 fallos con el índice de 1236
 vectores y enrutado por dominio (`retrieval_version = 2`); 17 generadas y 43
 reutilizadas (solo cambia el contexto de los 17 relatos con dominio: `HOUS-001`
 en 10 y `HEALTH-002` en 9); 117 citas (99 respaldadas, 18 sin respaldo en 12
 respuestas), contexto medio de 7.784 caracteres y latencia media de 10,52 s.
+La incorporación de los tres hijos de `CM-001` (2026-11-29) no modificó ningún
+prompt (0 de 60): sus `support_domain` quedan fuera de los dos dominios
+enrutados y, en la selección global, en los puestos 17-40.
 
 ### 9. Evaluación pareada — EVAL
 
