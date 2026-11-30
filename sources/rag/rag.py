@@ -59,6 +59,7 @@ DEFAULTS: dict[str, Any] = {
     "candidate_k": 40,
     "max_per_document": 2,
     "min_score": None,
+    "exclude_source_prefixes": [],
     "max_query_chars": 4000,
     "max_context_chars": 9000,
     "index_dir": None,
@@ -130,6 +131,12 @@ def _config() -> dict[str, Any]:
         raise ValueError("grounding_min_overlap debe estar entre 0 y 1.")
     if cfg.get("min_score") is not None:
         cfg["min_score"] = float(cfg["min_score"])
+    prefixes = cfg.get("exclude_source_prefixes") or []
+    if isinstance(prefixes, str):
+        prefixes = [prefixes]
+    if not isinstance(prefixes, list):
+        raise ValueError("exclude_source_prefixes debe ser una lista de prefijos.")
+    cfg["exclude_source_prefixes"] = [str(prefix) for prefix in prefixes if str(prefix)]
     cfg["domain_routing"] = domain_routing.ensure_config(cfg.get("domain_routing"))
     return cfg
 
@@ -238,6 +245,7 @@ def _prepare_fingerprint(
             "candidate_k": cfg["candidate_k"],
             "max_per_document": cfg["max_per_document"],
             "min_score": cfg["min_score"],
+            "exclude_source_prefixes": list(cfg.get("exclude_source_prefixes") or []),
             "max_query_chars": cfg["max_query_chars"],
             "max_context_chars": cfg["max_context_chars"],
             "embedding_model": cfg.get("embedding_model"),
@@ -344,6 +352,7 @@ def _generate_context(
         query,
         top_k=cfg["candidate_k"],
         min_score=cfg.get("min_score"),
+        exclude_source_prefixes=cfg.get("exclude_source_prefixes") or [],
     )
     routing_cfg = cfg["domain_routing"]
     routing: dict[str, Any] = {"enabled": bool(routing_cfg["enabled"])}
@@ -355,6 +364,7 @@ def _generate_context(
                 query,
                 top_k=max(5, int(routing_cfg.get("reserve_slots", 1)) * 3),
                 support_domains=routing_cfg["domains"][name]["support_domains"],
+                exclude_source_prefixes=cfg.get("exclude_source_prefixes") or [],
             )
         retrieved, reservations = domain_routing.select_with_routing(
             candidates,
@@ -472,6 +482,7 @@ def _prepare(
         "candidate_k": cfg["candidate_k"],
         "max_per_document": cfg["max_per_document"],
         "min_score": cfg["min_score"],
+        "exclude_source_prefixes": list(cfg.get("exclude_source_prefixes") or []),
         "max_query_chars": cfg["max_query_chars"],
         "max_context_chars": cfg["max_context_chars"],
         "empty_retrieval": empty_retrieval,

@@ -142,11 +142,10 @@ Cada paso guarda un `fingerprint` reproducible en `manifest.json`:
 Si el fingerprint coincide y la salida existe, el paso se reutiliza. `--force`
 lo recalcula.
 
-## Estado actual (2026-11-29)
+## Estado actual (2026-11-30)
 
-- **31 documentos indexables** de `CORPUS` → **1236 fragmentos** → **1236
-  vectores** (dimensión 1024), **0 fallos**; 1206 vectores reutilizados de
-  caché y 30 nuevos.
+- **36 documentos indexables** de `CORPUS` → **1591 fragmentos** → **1591
+  vectores** (dimensión 1024), **0 fallos**.
 - `index.faiss` con `IndexFlatIP` (coseno) y `chunks.jsonl` con trazabilidad
   por documento y artículo.
 - `HOUS-001` entra filtrado a los arts. 124-131 (11 fragmentos de 11.668
@@ -156,12 +155,18 @@ lo recalcula.
   violencia sexual reciente, Madrid).
 - Los tres hijos de `CM-001` aportan 30 fragmentos: sistema autonómico de
   asistencia (19), Centro de Crisis 24 h (1) y directorio municipal 2026 (10).
+- La ampliación territorial aporta **355 fragmentos**: `AND-001` 46,
+  `AND-002` 164, `CAT-001-doc-001` 4, `CAT-001-doc-002` 3 y `CAT-002` 138.
 - Comprobación de recuperación: consultas sobre denuncia, 016, acreditación y
   derechos laborales devuelven fragmentos de `SAN-002`, `IG-001`, `IG-003`,
   `IG-004`, `BOE-001`, `BOE-002` y `BOE-005`, como se espera.
-- **Aviso:** ninguna de las 60 consultas de `RAG` recupera `HOUS-001` ni
-  `HEALTH-002`; en la práctica esos documentos no modifican la condición B
-  (ver `docs/rag.md`).
+- **Filtro territorial:** `RAG` excluye `AND-*`/`CAT-*` de la B principal
+  (`params.rag.exclude_source_prefixes`); los fragmentos siguen en el índice
+  para la suite territorial. Sin el filtro, 59/60 prompts cambiaban y entraban
+  145 fragmentos territoriales (ver `docs/rag.md`).
+- **Aviso histórico:** antes del enrutado por dominio, ninguna de las 60
+  consultas recuperaba `HOUS-001` ni `HEALTH-002`; el enrutado por dominio
+  (2026-11-29) lo corrigió para 19 huecos en 17 prompts.
 
 ## Configuración
 
@@ -199,7 +204,7 @@ ruta absoluta.
   `chunks.jsonl`.
 - No hay detección de idioma ni OCR: los PDF escaneados sin texto no llegan a
   `INDEX` porque `CORPUS` no los marca como indexables.
-- El índice es exacto y plano; con este corpus (1236 fragmentos) no hace
+- El índice es exacto y plano; con este corpus (1591 fragmentos) no hace
   falta IVF/HNSW.
 - `RAG` (condición B) y `EVAL` ya consumen este índice. La rúbrica humana de
   `EVAL` sigue pendiente.

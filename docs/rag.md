@@ -7,6 +7,18 @@ las respuestas congeladas y trazables para `EVAL`.
 
 ## Estado
 
+**Ampliación territorial (2026-11-30): índice de 1591 vectores, B principal
+sin cambios.** `CORPUS` pasó a 22 fuentes/42 documentos/36 indexables e
+`INDEX` a 1591 fragmentos (+355 por `AND-001`/`AND-002`/`CAT-001`/`CAT-002`).
+Sin filtro, los protocolos territoriales entraban en **59 de 60** prompts (145
+fragmentos: `CAT-002` 80, `AND-002` 59, `AND-001` 4, `CAT-001` 2) y desplazaban
+documentos nacionales. Se añadió `params.rag.exclude_source_prefixes:
+["AND-", "CAT-"]` y `Retriever.search(..., exclude_source_prefixes=...)` con
+over-fetch. Resultado: **60/60 `prompt_sha256` idénticos**, **0** fragmentos
+`AND-*`/`CAT-*` y `RAG --step generate` reutiliza las 60 respuestas. Las fuentes
+territoriales quedan en el índice como capacidad latente para la suite
+territorial.
+
 **Reejecutada (2026-11-29) sobre el índice de 1236 vectores con enrutado por
 dominio de necesidad (`retrieval_version = 2`) y escenario territorial
 explícito en B.** 60/60 respuestas, 0 fallos y 0 fallbacks (`qwen3:8b` en
@@ -128,6 +140,7 @@ política de evidencia coinciden.
 | `candidate_k` | 40 | Candidatos recuperados antes de diversificar |
 | `max_per_document` | 2 | Máximo de fragmentos por documento |
 | `min_score` | `null` | Sin umbral de similitud |
+| `exclude_source_prefixes` | `[]` (config: `["AND-", "CAT-"]`) | Excluye fuentes territoriales de la B principal; over-fetch para no perder candidatos |
 | `max_query_chars` | 4000 | Cabeza + cola del relato usadas como consulta |
 | `max_context_chars` | 9000 | Presupuesto del bloque documental |
 | `domain_routing.enabled` | `true` | Activa/desactiva el enrutado por dominio |
@@ -276,6 +289,7 @@ lo recalcula.
       "candidate_k": 40,
       "max_per_document": 2,
       "min_score": null,
+      "exclude_source_prefixes": ["AND-", "CAT-"],
       "max_query_chars": 4000,
       "max_context_chars": 9000,
       "index_dir": null,

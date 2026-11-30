@@ -1,16 +1,21 @@
 # violencia - Estado de Sesión
-**Fecha:** 2026-11-29
-**Última actualización:** escenario territorial explícito en la condición B.
-`INSTITUTIONAL_HEADER` declara que la persona está en España (solo en B; A/B
-mantienen `SYSTEM_PROMPT` y `SCHEMA_BLOCK` idénticos). Rúbrica `EVAL` **v2**
-con la variable `territorial_adequacy`. `RAG`: 60 generadas, 0 reutilizadas
-(la recuperación no cambia: 7.784 caracteres de contexto medio), 124 citas (107
-respaldadas) y latencia 10,93 s; **12 de los 17** prompts enrutados citan el
-documento reservado (antes, `HF0000` recibía la hoja de Madrid y no la citaba).
-`EVAL`: 60 pares regenerados; recursos 2,667 vs 2,083 y evidencia 2,067 vs 0.
-Documentado el supuesto de transferibilidad (relatos estadounidenses → corpus
-español) en `docs/dataset.md`, `docs/metodologia.md` y `docs/paper/main.md`.
-Tests: **100 passed**.
+**Fecha:** 2026-11-30
+**Última actualización:** ampliación territorial Andalucía/Cataluña y exclusión
+de fuentes territoriales en la condición B principal. Manifiesto RAG v1.1
+ampliado a **51 fuentes** (`AND-001`/`AND-002`, `CAT-001`/`CAT-002`); `CORPUS`
+pasa a **22 fuentes, 42 documentos y 36 indexables**; `INDEX` a **1.591
+fragmentos/vectores** (+355), 0 fallos. Las cuatro fuentes nuevas están
+verificadas y revisadas; `CAT-001` incluye el hijo `CAT-001-doc-002` (900 900
+120). Sin filtro, los protocolos territoriales contaminaban **59/60** prompts
+(145 fragmentos); con `params.rag.exclude_source_prefixes: ["AND-", "CAT-"]`
+la B principal queda **idéntica en prompts**: 60/60 `prompt_sha256`, 0 fragmentos
+territoriales y 60 respuestas reutilizadas. Las fuentes quedan como capacidad
+latente para la suite territorial. `EVAL`: 60 pares regenerados sobre el índice
+nuevo, sin cambios de métricas porque la B no cambia. Tests: **105 passed**.
+
+**Decisión de comparabilidad:** la ampliación no se usa para redefinir la B
+principal; se reserva para la suite territorial (fase 3). Cualquier reindexado
+debe repetir la comprobación de invariancia de los 60 `prompt_sha256`.
 
 ---
 

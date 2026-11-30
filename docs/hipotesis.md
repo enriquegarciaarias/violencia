@@ -54,10 +54,12 @@ conocimiento y comunicación).
 - La etiqueta del dataset indica la **necesidad informativa inferida**, no el
   tipo de violencia. No se usa como clasificación de referencia validada.
 
-**Corpus:** 18 fuentes institucionales descargadas, 37 documentos y 31
-indexables (1.236 fragmentos). La condición B recupera `top_k=4` fragmentos con
-enrutado por dominio de necesidad (`housing`, `health`) y exige citas verbatim
-con etiqueta `[DOC n]`.
+**Corpus:** 22 fuentes institucionales descargadas, 42 documentos y 36
+indexables (1.591 fragmentos). La condición B principal opera sobre 1.236
+fragmentos porque excluye las fuentes territoriales `AND-*`/`CAT-*` (5
+documentos, 355 fragmentos), reservadas para la suite territorial. Recupera
+`top_k=4` fragmentos con enrutado por dominio de necesidad (`housing`,
+`health`) y exige citas verbatim con etiqueta `[DOC n]`.
 
 **Supuesto territorial:** los relatos son anglófonos y mayoritariamente
 estadounidenses; el corpus es español. No se compara la equivalencia de

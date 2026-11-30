@@ -52,7 +52,14 @@ class _FakeRetriever:
         self.chunks = chunks
         self.queries: list[str] = []
 
-    def search(self, query, *, top_k=4, min_score=None):
+    def search(
+        self,
+        query,
+        *,
+        top_k=4,
+        min_score=None,
+        exclude_source_prefixes=None,
+    ):
         self.queries.append(query)
         return [{**chunk, "score": 0.9} for chunk in self.chunks[:top_k]]
 

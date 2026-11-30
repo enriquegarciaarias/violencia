@@ -95,6 +95,7 @@ class Retriever:
         top_k: int = 4,
         min_score: float | None = None,
         support_domains: list[str] | set[str] | None = None,
+        exclude_source_prefixes: list[str] | set[str] | tuple[str, ...] | None = None,
     ) -> list[dict[str, Any]]:
         """Devuelve hasta ``top_k`` fragmentos ordenados por similitud.
 
@@ -104,11 +105,30 @@ class Retriever:
         cuyo ``support_domain`` interseque ese conjunto (recuperación filtrada
         por dominio de necesidad); en ese caso la búsqueda recorre el índice
         completo para no perder fragmentos del dominio fuera del top inicial.
+        ``exclude_source_prefixes`` permite dejar fuera fuentes territoriales
+        (por ejemplo, ``AND-`` y ``CAT-``) de la condición B principal; también
+        recorre el índice completo para que la exclusión no reduzca el número
+        de candidatos disponibles.
         """
         query = str(query or "").strip()
         if not query:
             return []
         top_k = max(1, int(top_k))
+
+        if isinstance(exclude_source_prefixes, str):
+            exclude_source_prefixes = [exclude_source_prefixes]
+        excluded_prefixes = tuple(
+            str(value) for value in (exclude_source_prefixes or []) if str(value)
+        )
+        excluded_positions: set[int] = set()
+        if excluded_prefixes:
+            excluded_positions = {
+                position
+                for position, chunk_id in enumerate(self.ids)
+                if str(
+                    self.chunks.get(chunk_id, {}).get("source_id") or ""
+                ).startswith(excluded_prefixes)
+            }
 
         allowed: set[int] | None = None
         if support_domains is not None:
@@ -126,6 +146,11 @@ class Retriever:
                     )
                 }
             }
+            allowed -= excluded_positions
+            if not allowed:
+                return []
+        elif excluded_prefixes:
+            allowed = set(range(len(self.ids))) - excluded_positions
             if not allowed:
                 return []
 

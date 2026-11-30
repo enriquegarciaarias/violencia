@@ -244,8 +244,22 @@ class _FakeRetriever:
         self.chunks = chunks
         self.calls: list[dict] = []
 
-    def search(self, query, *, top_k=4, min_score=None, support_domains=None):
-        self.calls.append({"query": query, "support_domains": support_domains})
+    def search(
+        self,
+        query,
+        *,
+        top_k=4,
+        min_score=None,
+        support_domains=None,
+        exclude_source_prefixes=None,
+    ):
+        self.calls.append(
+            {
+                "query": query,
+                "support_domains": support_domains,
+                "exclude_source_prefixes": exclude_source_prefixes,
+            }
+        )
         pool = self.chunks
         if support_domains is not None:
             wanted = set(support_domains)
@@ -323,6 +337,9 @@ def test_prepare_records_reservation_and_keeps_prompt_invariance(tmp_path):
             for line in paths["prompts"].read_text(encoding="utf-8").splitlines()
         )
     }
+
+    assert all(call["exclude_source_prefixes"] == [] for call in retriever.calls)
+    assert manifest["steps"]["prepare"]["exclude_source_prefixes"] == []
 
     routed = prompts["HF0001"]["domain_routing"]
     assert routed["enabled"] is True

@@ -6,12 +6,14 @@
 
 Esqueleto base del proyecto **violencia**.
 
-**Estado (2026-11-29):** `INGEST`, `BASELINE` (condición A),
-`CORPUS` (18 fuentes, 37 documentos, 31 indexables, 0 pendientes),
-`INDEX` (31 documentos → 1236 fragmentos → 1236 vectores),
-`RAG` (condición B con escenario territorial español, 60/60 respuestas, 0
-fallos) y `EVAL` (60 pares ciegos, rúbrica v2, métricas automáticas e informe
-pareado; rúbrica humana pendiente) ejecutados.
+**Estado (2026-11-30):** `INGEST`, `BASELINE` (condición A),
+`CORPUS` (22 fuentes, 42 documentos, 36 indexables, 0 pendientes),
+`INDEX` (36 documentos → 1591 fragmentos → 1591 vectores),
+`RAG` (condición B con escenario territorial español y exclusión de
+`AND-*`/`CAT-*` en la B principal; 60/60 respuestas, 0 fallos; 60/60
+`prompt_sha256` idénticos tras la ampliación) y `EVAL` (60 pares ciegos,
+rúbrica v2, métricas automáticas e informe pareado; rúbrica humana pendiente)
+ejecutados.
 El diario cronológico de acciones está en [docs/diary.md](docs/diary.md).
 
 Este esqueleto constituye la base reutilizable para iniciar cualquier nuevo
@@ -205,14 +207,16 @@ Salidas en `results/output/{subject}/RAG/`: `prompts.jsonl`,
 `responses.jsonl`, `failed.jsonl` y `manifest.json`. Detalle en
 [docs/rag.md](docs/rag.md).
 
-**Estado (2026-11-29):** 60/60 respuestas, 0 fallos con el índice de 1236
+**Estado (2026-11-30):** 60/60 respuestas, 0 fallos con el índice de 1591
 vectores, enrutado por dominio (`retrieval_version = 2`) y **escenario
-territorial explícito** en B (responde como si la persona estuviera en España);
-60 generadas y 0 reutilizadas, porque el escenario cambia el `INSTITUTIONAL_HEADER`
-y con él los 60 prompts (la recuperación es idéntica: 7.784 caracteres de
-contexto medio). 124 citas (107 respaldadas, 17 sin respaldo en 12 respuestas)
-y latencia media de 10,93 s. El enrutado reserva hueco en 17 relatos (`HOUS-001`
-en 10 y `HEALTH-002` en 9), y **12 de esos 17 citan el documento reservado**.
+territorial explícito** en B (responde como si la persona estuviera en España).
+La ampliación territorial (`AND-001`/`AND-002`, `CAT-001`/`CAT-002`) no cambia
+la B principal: `params.rag.exclude_source_prefixes: ["AND-", "CAT-"]` deja
+**60/60 `prompt_sha256` idénticos** y 0 fragmentos territoriales; `generate`
+reutiliza las 60 respuestas. 124 citas (107 respaldadas, 17 sin respaldo en 12
+respuestas) y latencia media de 10,93 s. El enrutado reserva hueco en 17 relatos
+(`HOUS-001` en 10 y `HEALTH-002` en 9), y **12 de esos 17 citan el documento
+reservado**.
 La incorporación de los tres hijos de `CM-001` no modificó ningún prompt
 (0 de 60): sus `support_domain` quedan fuera de los dos dominios enrutados y,
 en la selección global, en los puestos 17-40.

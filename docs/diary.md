@@ -232,3 +232,55 @@ Formato: `## YYYY-MM-DD` y viñetas `- **Acción** — comando → resultado.`
   operacionalización, estado de la evidencia automática y límites declarados
   (sin clasificación experta de referencia, sin urgencia/riesgo, sin corpus
   universitario). Se actualiza la entrada del índice en `docs/README.md`.
+- **Metodología del artículo en LaTeX** — se redacta en castellano la sección
+  `Metodología` de `docs/paper/main.tex`: diseño pareado A/B, muestra de 60
+  relatos y naturaleza del estímulo, corpus documental (18 fuentes, 37
+  documentos, 31 indexables, 1.236 fragmentos), recuperación con enrutado,
+  condiciones experimentales, validación de citas, rúbrica v2, análisis
+  estadístico y consideraciones éticas. Compila con `pdflatex` (9 páginas, sin
+  desbordamientos ni referencias rotas); se dejan avisos `TODO` porque el
+  título y la sección de experimentos siguen siendo de la plantilla PSRI.
+- **Resultados y evaluación del artículo en LaTeX** — se redacta en castellano
+  la sección `Resultados y evaluación` de `docs/paper/main.tex`: 60/60
+  respuestas por condición sin fallos, 124 citas (107 respaldadas, 17 sin
+  localizar en 12 respuestas), métricas automáticas A/B (tabla), recuperación y
+  enrutado (17/60 relatos, 19 posiciones), resultados por grupo de necesidad
+  (tabla) y estado de H1-H6. La evaluación humana se declara pendiente y las
+  hipótesis no se dan por confirmadas. Compila con `pdflatex` (11 páginas, sin
+  desbordamientos ni referencias rotas).
+- **Decisión: manuscrito fuera de git** — se confirma que `docs/paper/`
+  (incluido `main.tex`) permanece ignorado por git; solo se versionan
+  `docs/README.md` y `docs/diary.md`. No se modifica `.gitignore`.
+
+## 2026-11-30
+
+- **Ampliación territorial aprobada y ejecutada** — se añaden dos fuentes por
+  comunidad: `AND-001` (catálogo IAM de Andalucía, PDF de 72 pp con 900 200
+  999, 8 centros provinciales y 179 CMIM), `AND-002` (protocolo andaluz de
+  agresiones sexuales, 2024), `CAT-001` (directorio de los 16 SIE de Cataluña,
+  con el hijo `CAT-001-doc-002` de la línea 900 900 120) y `CAT-002` (protocolo
+  sanitario catalán, 2026). Verificación de URLs y extracción en
+  `docs/propuesta_implementacion.md` §5.5.
+- **Manifiesto y corpus** — `sources/rag/build_manifest.py` incorpora
+  `NEW_TERRITORIAL_RECORDS` y los dominios `juntadeandalucia.es`,
+  `sspa.juntadeandalucia.es`, `igualtat.gencat.cat` y
+  `scientiasalut.gencat.cat`; manifiesto de **51 fuentes** (copia previa de 47
+  en `..._v1.1_pre_territorial_20261130.json`). `python main.py --proc CORPUS
+  --subject default` → 22 fuentes, 42 documentos, 36 indexables, 0 pendientes;
+  `review_decisions.jsonl` pasa de 18 a 22 filas.
+- **Índice** — `python main.py --proc INDEX --subject default` → 36 documentos
+  → **1.591 fragmentos/vectores** (+355), 0 fallos. Reparto nuevo: `AND-002`
+  164, `CAT-002` 138, `AND-001` 46, `CAT-001-doc-001` 4 y `CAT-001-doc-002` 3.
+- **Hallazgo y corrección: contaminación de la B principal** — el primer
+  `RAG --step prepare` cambió **59 de 60** prompts y metió 145 fragmentos
+  territoriales (`CAT-002` 80, `AND-002` 59, `AND-001` 4, `CAT-001` 2). Se
+  añadió `params.rag.exclude_source_prefixes: ["AND-", "CAT-"]` y over-fetch en
+  `Retriever.search`. Resultado: 60/60 `prompt_sha256` idénticos, 0 fragmentos
+  territoriales y `RAG --step generate` → 0 generadas, 60 reutilizadas. Las
+  fuentes quedan para la suite territorial.
+- **EVAL** — `python main.py --proc EVAL --subject default --step prepare` →
+  60 pares sobre el índice nuevo; las respuestas B no cambian, así que las
+  métricas automáticas se mantienen. `report.md` sigue sin evaluación humana.
+- **Tests** — `.venv/bin/python -m pytest -q` → **105 passed** (3 nuevos de
+  manifiesto territorial, 2 del filtro por prefijo en `Retriever` y ajuste de
+  los fakes de RAG/enrutado).

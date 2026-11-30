@@ -41,13 +41,17 @@ sobre el patrón común heredado de **PSRI** y **SLIP**. Proporciona:
 - Evaluación (`sources/eval/`, proceso `EVAL`): pares ciegos A/B, rúbrica
   humana, métricas automáticas, acuerdo entre evaluadores y análisis pareado
   (bootstrap, Wilcoxon y McNemar).
-- **Estado (2026-11-29):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
-  v1.1, `CORPUS` (18 fuentes, 37 documentos, 31 indexables, 0 pendientes),
-  `INDEX` (31 documentos → 1236 fragmentos → 1236 vectores), `RAG` (condición
-  B con enrutado por dominio y escenario territorial español, 60/60 respuestas,
+- **Estado (2026-11-30):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
+  v1.1 ampliado (51 fuentes), `CORPUS` (22 fuentes, 42 documentos, 36
+  indexables, 0 pendientes), `INDEX` (36 documentos → 1591 fragmentos → 1591
+  vectores), `RAG` (condición B con enrutado por dominio, escenario territorial
+  español y exclusión de `AND-*`/`CAT-*` en la B principal; 60/60 respuestas,
   0 fallos, 17 prompts con `HOUS-001`/`HEALTH-002`) y `EVAL` (60 pares ciegos,
   rúbrica v2 con `territorial_adequacy`, métricas automáticas e informe
-  pareado; rúbrica humana pendiente) implementados y ejecutados.
+  pareado; rúbrica humana pendiente) implementados y ejecutados. La ampliación
+  territorial añade `AND-001`/`AND-002` y `CAT-001`/`CAT-002`; no altera la B
+  principal (60/60 `prompt_sha256` idénticos) porque las fuentes territoriales
+  quedan para la suite territorial.
 - Configuración global en `config.json` (gitignorado; crear desde
   `config_example.json`) con opción de merge profundo de configuración por
   subject (`results/input/{subject}/config.json`).
@@ -81,6 +85,7 @@ violencia/
 │   ├── rag_sources_review.md
 │   ├── metodologia.md
 │   ├── hipotesis.md
+│   ├── propuesta_implementacion.md # propuesta de robustez y plan de fases
 │   ├── paper/
 │   │   └── main.md              # borrador del artículo científico
 │   ├── Reddit/
@@ -120,7 +125,7 @@ violencia/
 │   ├── rag/
 │   │   ├── __init__.py
 │   │   ├── build_manifest.py    # construye y valida el manifiesto RAG v1.1
-│   │   ├── retriever.py         # consulta del índice FAISS (filtro por dominio)
+│   │   ├── retriever.py         # consulta FAISS (filtro por dominio y fuente)
 │   │   ├── domain_routing.py    # enrutado por dominio de necesidad (B)
 │   │   └── rag.py               # proceso RAG (condición B: prepare/generate)
 │   └── eval/
@@ -144,6 +149,7 @@ violencia/
     ├── test_index.py
     ├── test_rag.py
     ├── test_rag_domain_routing.py
+    ├── test_retriever_exclusion.py
     ├── test_eval.py
     └── test_rag_manifest.py
 ```
@@ -332,11 +338,16 @@ humana, con ficha compacta (`document_id`, `source_id`, `title`, URL,
 detalle vive en `review_queue.jsonl`/`documents.jsonl`. Detalle en
 `docs/corpus.md`.
 
-**Estado actual (2026-11-29):** 18 fuentes (15 del manifiesto + `WEB-001`
-manual + `HEALTH-002` + `HOUS-001`) descargadas y extraídas, 0 fallos y **37
-documentos** (18 fuentes + 19 hijos); **31 indexables** y **0 pendientes**.
-`review_queue.jsonl` está vacío; `review_decisions.jsonl` tiene 18 filas con
-decisiones humanas. `HEALTH-002-doc-002` es la hoja informativa de atención
+**Estado actual (2026-11-30):** 22 fuentes (18 previas + `AND-001`, `AND-002`,
+`CAT-001`, `CAT-002`) descargadas y extraídas, 0 fallos y **42 documentos**;
+**36 indexables** y **0 pendientes**. `review_queue.jsonl` está vacío;
+`review_decisions.jsonl` tiene 22 filas con decisiones humanas. La ampliación
+territorial aporta cuatro documentos: `AND-001-doc-001` (catálogo IAM de
+Andalucía, 72 pp, con 900 200 999, 8 centros provinciales y 179 CMIM),
+`AND-002-doc-001` (protocolo andaluz de agresiones sexuales, 2024),
+`CAT-001-doc-001` (directorio de los 16 SIE de Cataluña) con el hijo
+`CAT-001-doc-002` (línea 900 900 120) y `CAT-002-doc-001` (protocolo sanitario
+de Cataluña, 2026). `HEALTH-002-doc-002` es la hoja informativa de atención
 sanitaria urgente a víctimas de violencia sexual reciente de la Comunidad de
 Madrid (`BVCM050737.pdf`), indexada como hijo con `index_parent: false`.
 `HOUS-001-doc-001` es el texto consolidado del RD 326/2026 (Plan Estatal de
@@ -398,14 +409,14 @@ hash de contenido, y construye un `faiss.IndexFlatIP` (coseno). Salidas en
 `failed.jsonl` y `manifest.json`. Configuración en `params.index`. Detalle en
 `docs/index.md`.
 
-**Estado actual (2026-11-29):** 31 documentos indexables → **1236 fragmentos**
-→ **1236 vectores** (dim 1024, `faiss_flat_ip`, coseno), **0 fallos**; 1206
-reutilizados de caché y 30 nuevos. `HOUS-001` aporta 11 fragmentos (arts.
-124-131), `HEALTH-002-doc-002` otros 3 y los tres hijos de `CM-001` suman 30
-(19 + 1 + 10). Los
-índices de PDF con líneas de puntos se sanean antes de vectorizar y, si se
-agota el contexto, el texto se parte y se promedia. `RAG` (B) y `EVAL` ya
-consumen este índice.
+**Estado actual (2026-11-30):** 36 documentos indexables → **1591 fragmentos**
+→ **1591 vectores** (dim 1024, `faiss_flat_ip`, coseno), **0 fallos**. La
+ampliación territorial aporta 355 fragmentos: `AND-001` 46, `AND-002` 164,
+`CAT-001-doc-001` 4, `CAT-001-doc-002` 3 y `CAT-002` 138. `HOUS-001` aporta 11
+fragmentos (arts. 124-131), `HEALTH-002-doc-002` otros 3 y los tres hijos de
+`CM-001` suman 30 (19 + 1 + 10). Los índices de PDF con líneas de puntos se
+sanean antes de vectorizar y, si se agota el contexto, el texto se parte y se
+promedia. `RAG` (B) y `EVAL` ya consumen este índice.
 
 ### Condición B — RAG
 
@@ -447,14 +458,24 @@ fingerprint de `prepare` incluye el léxico completo. Dominios: `housing` →
 clínica urgente (el protocolo profesional `SAN-002` y el marco legal `BOE-005`
 quedan fuera a propósito). `RETRIEVAL_VERSION = 2`.
 
-**Estado actual (2026-11-29):** 60/60 respuestas, 0 fallos y 0 fallbacks
-sobre el índice de 1236 vectores, con enrutado por dominio y **escenario
-territorial explícito** en B; **60 generadas y 0 reutilizadas** (cambió el
-`INSTITUTIONAL_HEADER`, no la recuperación: mismo contexto medio, 7.784
-caracteres); 124 citas (107 respaldadas, 17 sin respaldo en 12 respuestas,
-marcadas con `keep`) y latencia media de 10,93 s. El enrutado reserva 19 huecos
-en 17 de los 60 prompts: `HOUS-001` 10 veces (arts. 124, 125, 126 y 128 según el
-relato) y `HEALTH-002` 9 veces; `HF0136` y `HF0247` activan los dos dominios.
+**Estado actual (2026-11-30):** 60/60 respuestas, 0 fallos y 0 fallbacks
+sobre el índice de 1591 vectores, con enrutado por dominio y **escenario
+territorial explícito** en B. Tras la ampliación territorial, **0 generadas y
+60 reutilizadas**: los 60 `prompt_sha256` son idénticos a la B anterior. 124
+citas (107 respaldadas, 17 sin respaldo en 12 respuestas, marcadas con `keep`)
+y latencia media de 10,93 s. El enrutado reserva 19 huecos en 17 de los 60
+prompts: `HOUS-001` 10 veces (arts. 124, 125, 126 y 128 según el relato) y
+`HEALTH-002` 9 veces; `HF0136` y `HF0247` activan los dos dominios.
+
+**Exclusión territorial en la B principal (decisión medida, 2026-11-30).**
+`params.rag.exclude_source_prefixes: ["AND-", "CAT-"]` y
+`Retriever.search(..., exclude_source_prefixes=...)` con over-fetch. Sin el
+filtro, los protocolos territoriales entraban en **59 de 60** prompts (145
+fragmentos: `CAT-002` 80, `AND-002` 59, `AND-001` 4, `CAT-001` 2) y desplazaban
+documentos nacionales. Con el filtro, **0** fragmentos `AND-*`/`CAT-*`, 60/60
+prompts idénticos y las 60 respuestas se reutilizan. Las fuentes territoriales
+quedan en el índice como capacidad latente para la suite territorial, que las
+seleccionará por `geographic_scope`/`source_id`.
 
 **Escenario territorial (decisión de 2026-11-29).** Los relatos son anglófonos
 y en su mayoría estadounidenses; el corpus institucional es español. Se asume la
@@ -509,11 +530,13 @@ Salidas en `results/output/{subject}/EVAL/`: `pairs.jsonl`,
 `scores_normalized.jsonl`, `agreement.json`, `report.json`, `report.md`,
 `report_pairs.csv` y `manifest.json`.
 
-**Estado actual (2026-11-29):** 60 pares ciegos y `report.md` automático
-regenerados con las respuestas B del índice de 1236 vectores, enrutado por
-dominio y escenario territorial; rúbrica **v2** con la variable
-`territorial_adequacy` (0–1 o `NA`) y 120 filas de plantilla. La rúbrica humana
-con dos evaluadores está pendiente (`human.available = false`).
+**Estado actual (2026-11-30):** 60 pares ciegos y `report.md` automático
+regenerados con las respuestas B del índice de 1591 vectores, enrutado por
+dominio y escenario territorial; la B principal excluye `AND-*`/`CAT-*`, así
+que las respuestas y las métricas no cambian respecto al cierre anterior.
+Rúbrica **v2** con la variable `territorial_adequacy` (0–1 o `NA`) y 120 filas
+de plantilla. La rúbrica humana con dos evaluadores está pendiente
+(`human.available = false`).
 
 Métricas automáticas (A vs B): recursos 2,083 vs 2,667 (Δ +0,583; IC 0,450–0,717);
 caracteres 829,98 vs 1548,60; evidencia 0,000 vs 2,067; latencia 5,007 vs
@@ -627,17 +650,21 @@ duplicado de `CHANGELOG.md`.
 - Copia de archivo en
   `results/output/default/BASELINE/frozen/A_no_rag_v2_20261126/` con
   `SHA256SUMS`; no editar.
-- **Manifiesto RAG v1.1 (2026-11-27):** 47 fuentes únicas en
-  `results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json` (no
-  sobrescribe la v1.0). Separa `acquisition_status` de `content_status`,
-  normaliza etiquetas y ámbito territorial, corrige URLs y añade `IG-008` a
-  `IG-013`, `ECON-003`/`ECON-004`, `BOE-005` (LO 10/2022, **P0**), `BOE-006`
-  (RD 738/1997, P1), `BOE-007` (RD 752/2022, P2) y la página de asociaciones. El
-  constructor y validador es `sources/rag/build_manifest.py`; la validación
-  cubre IDs, etiquetas, grupos, dominios, alias y cobertura. Quedan huecos
-  explícitos: `HOUS-002` (directorio de centros) y `HEALTH-002` (documento hijo
-  de salud sexual en Madrid); 34 fuentes con `needs_content_review` y 2
-  históricas requieren revisión de contenido antes de indexar.
+- **Manifiesto RAG v1.1 (2026-11-27, ampliado 2026-11-30):** **51 fuentes**
+  únicas en `results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1.json`
+  (no sobrescribe la v1.0; la versión previa de 47 fuentes queda en
+  `..._v1.1_pre_territorial_20261130.json`). Separa `acquisition_status` de
+  `content_status`, normaliza etiquetas y ámbito territorial, corrige URLs y
+  añade `IG-008` a `IG-013`, `ECON-003`/`ECON-004`, `BOE-005` (LO 10/2022,
+  **P0**), `BOE-006` (RD 738/1997, P1), `BOE-007` (RD 752/2022, P2), la página
+  de asociaciones y las cuatro fuentes territoriales `AND-001`/`AND-002`
+  (Andalucía) y `CAT-001`/`CAT-002` (Cataluña), con `CAT-001-doc-002` (900 900
+  120) como hijo. El constructor y validador es `sources/rag/build_manifest.py`;
+  la validación cubre IDs, etiquetas, grupos, dominios, alias y cobertura.
+  Quedan huecos explícitos: `HOUS-002` (directorio de centros) y `HEALTH-002`
+  (documento hijo de salud sexual en Madrid); 38 fuentes con
+  `needs_content_review` y 2 históricas requieren revisión de contenido antes
+  de indexar.
 - **Metodología (2026-11-27):** corregidos en `docs/metodologia.md` el enlace
   EMUME, la imagen de X, la frase de recuperación multilingüe, las etiquetas
   exactas del dataset y los artefactos de copia (`BOE+1`,
@@ -1096,6 +1123,103 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
 
 ---
 
+## 8septies. Ampliación territorial Andalucía/Cataluña (2026-11-30)
+
+### Qué salió bien
+
+- **Manifiesto ampliado a 51 fuentes.** `sources/rag/build_manifest.py`
+  incorpora `NEW_TERRITORIAL_RECORDS` y autoriza los dominios
+  `juntadeandalucia.es`, `sspa.juntadeandalucia.es`, `igualtat.gencat.cat` y
+  `scientiasalut.gencat.cat`. La versión previa de 47 fuentes se conserva en
+  `results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1_pre_territorial_20261130.json`.
+- **Cuatro fuentes verificadas (2 por comunidad).** `AND-001` es el catálogo
+  del IAM (72 pp; 900 200 999, 8 centros provinciales y 179 CMIM con teléfono y
+  dirección); `AND-002` es el protocolo andaluz de agresiones sexuales (2024,
+  161 pp); `CAT-001` es el directorio de los 16 SIE de Cataluña, con
+  `CAT-001-doc-002` (900 900 120) como hijo; `CAT-002` es el protocolo
+  sanitario catalán (2026, 92 pp). Detalle en
+  `docs/propuesta_implementacion.md` §5.5.
+- **Corpus e índice regenerados.** `CORPUS`: **22 fuentes, 42 documentos, 36
+  indexables, 0 pendientes**. `INDEX`: **1.591 fragmentos/vectores** (+355),
+  0 fallos; `AND-002` aporta 164, `CAT-002` 138, `AND-001` 46,
+  `CAT-001-doc-001` 4 y `CAT-001-doc-002` 3.
+- **La B principal no cambia.** Sin filtro, los protocolos territoriales
+  entraban en **59/60** prompts (145 fragmentos) y desplazaban documentos
+  nacionales. Se añadió `params.rag.exclude_source_prefixes: ["AND-", "CAT-"]`
+  y `Retriever.search(..., exclude_source_prefixes=...)` con over-fetch. Con el
+  filtro: **60/60 `prompt_sha256` idénticos**, **0** fragmentos `AND-*`/`CAT-*`
+  y `RAG --step generate` reutiliza las 60 respuestas. Las fuentes quedan como
+  capacidad latente para la suite territorial.
+- **Decisiones humanas preservadas.** `review_decisions.jsonl` pasó de 18 a 22
+  filas; las cuatro nuevas se aprobaron tras revisar extracción y contenido.
+  `CAT-001` incluye la línea 900 como hijo. Copia de seguridad en
+  `/tmp/opencode/review_decisions.backup-20261130.jsonl`.
+- Tests: **105 passed** (3 nuevos de manifiesto territorial, 2 del filtro por
+  prefijo en `Retriever` y ajuste de los fakes de `RAG`/enrutado para el nuevo
+  kwarg).
+
+### Qué falló o requirió corrección
+
+- El primer `RAG --step prepare` tras reindexar **cambió 59 de 60 prompts**:
+  `CAT-002` (80), `AND-002` (59), `AND-001` (4) y `CAT-001` (2) entraban en la
+  selección global. No era un fallo del enrutado por dominio, sino del
+  `select_diverse` global. Se corrigió con exclusión por prefijo de fuente y
+  over-fetch; la comparabilidad con la B previa queda verificada.
+- `AND-001-doc-001`, `AND-002-doc-001` y `CAT-002-doc-001` heredan títulos
+  truncados del PDF en `documents.jsonl` (p. ej. «CATÁLOGO DE RECURSOS DE LA»).
+  Es cosmético; el título correcto está en el manifiesto y el contenido es
+  completo.
+- Asimetría declarada: `AND-001` cubre más servicios (vivienda, ayuda
+  económica, salud) que `CAT-001`, limitado a los SIE. Es profundidad, no
+  función; se documenta en el artículo.
+- La suite territorial aún no está implementada; las fuentes están indexadas
+  pero la B principal las excluye a propósito.
+
+### Estructura, configuración y flujos
+
+- `sources/rag/build_manifest.py`: `NEW_TERRITORIAL_RECORDS`, dominios
+  permitidos y salvaguarda de añadido; validación con
+  `python -m sources.rag.build_manifest --input ... --check`.
+- `sources/rag/retriever.py`: `exclude_source_prefixes` con over-fetch;
+  `sources/rag/rag.py`: normalización, fingerprint y metadatos del paso
+  `prepare`; `config.json`/`config_example.json`: `exclude_source_prefixes`.
+- El flujo no cambia de orden: `CORPUS` (`fetch -> extract -> queue -> review`)
+  → `INDEX` (`prepare -> embed -> build`) → `RAG` (`prepare -> generate`) →
+  `EVAL` (`prepare -> report`). La B principal usa el índice ampliado pero
+  excluye `AND-*`/`CAT-*`; la suite territorial los usará por
+  `geographic_scope`/`source_id`.
+- Los cambios de esta sesión están **sin commit**.
+
+### Próximos pasos
+
+1. Implementar la suite territorial (fase 3 del plan): escenarios con
+   ubicación explícita y recuperación filtrada por `geographic_scope`, sin
+   tocar la B principal.
+2. Mantener la fase 0 (arreglos del manuscrito) y la fase 1 (`A1`, `C`,
+   `B-oracle`) antes de la matriz multi-modelo.
+3. No reindexar ni regenerar la B principal sin repetir la comprobación de
+   invariancia de los 60 prompts.
+
+### Estado para reanudar
+
+- Entorno: `.venv` (Python 3.12.15); Ollama 0.30.7; `qwen3:8b`,
+  `qwen2.5:7b`, `llama3.1:8b`, `mxbai-embed-large`; RTX 4060 Ti 8 GB.
+- Comandos:
+  - `source .venv/bin/activate`
+  - `.venv/bin/python -m pytest -q` → 105 passed
+  - `python main.py --proc CORPUS --subject default --dry-run` → 22 fuentes
+  - `python main.py --proc RAG --subject default --step prepare` → 60 prompts,
+    17 con hueco de dominio
+  - `python main.py --proc RAG --subject default --step generate` → 0
+    generadas, 60 reutilizadas
+- No borrar
+  `results/output/default/BASELINE/frozen/A_no_rag_v2_20261126/`.
+- No borrar
+  `results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1_pre_territorial_20261130.json`
+  (manifiesto previo de 47 fuentes).
+
+---
+
 ## 9. Cierre de sesión (2026-11-26)
 
 ### Qué salió bien
@@ -1173,13 +1297,16 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
 2. Cerrar la validación ética y de procedencia del dataset con UNED.
 3. Manifiesto v1.1 de fuentes RAG generado y validado; quedan huecos explícitos
    y la revisión de contenido de las fuentes (ver `docs/rag_sources_review.md`).
-4. `CORPUS/review_decisions.jsonl` no tiene pendientes (2026-11-29): 18
-   decisiones humanas, 37 documentos y 31 indexables; `WEB-001` resuelto con
+4. `CORPUS/review_decisions.jsonl` no tiene pendientes (2026-11-30): 22
+   decisiones humanas, 42 documentos y 36 indexables; `WEB-001` resuelto con
    `index_parent: false` + hijo RD 752/2022; `SAN-001` y `JUST-001` resueltos
    con sus PDF hijos; `HEALTH-002` resuelto con la hoja informativa
    `BVCM050737.pdf` (`index_parent: false`); `HOUS-001` verificado e indexado
    solo en los arts. 124-131; `CM-001` resuelto con tres hijos
    (`CM-001-doc-002/003/004`); `GC-001` e `IG-001` se indexan como página.
+   La ampliación territorial añade `AND-001`/`AND-002` y `CAT-001`/`CAT-002`,
+   con `CAT-001-doc-002` (900 900 120) como hijo; las cuatro decisiones nuevas
+   se aprobaron tras revisar extracción y contenido.
 5. `HOUS-002` queda como **hueco documentado** (2026-11-29): DERA es
    estadística agregada por CCAA, no un directorio de centros, y la página
    descriptiva solo ofrece PDF de 2017/2018. El hueco de vivienda se cubre con
@@ -1201,7 +1328,7 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
    solo ciertos artículos (`HOUS-001` → 124-131) (`docs/index.md`).
 10. `INDEX` implementado y ejecutado (`prepare -> embed -> build`): solo
     documentos con `index_eligible=true`, `mxbai-embed-large` vía Ollama con
-    caché y `faiss.IndexFlatIP`; 28 documentos → 1206 fragmentos.
+    caché y `faiss.IndexFlatIP`; 36 documentos → 1591 fragmentos.
 11. `RAG` (condición B) implementado y ejecutado (`prepare -> generate`):
     recuperación `top_k=4` de 40 candidatos, máximo 2 por documento, enrutado
     por dominio de necesidad (`sources/rag/domain_routing.py`), prompt
@@ -1212,7 +1339,7 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
     rúbrica, plantilla, métricas automáticas y análisis pareado con
     bootstrap/Wilcoxon/McNemar. Detalle en `docs/eval.md`; falta aplicar la
     rúbrica humana.
-13. Ampliar tests y documentación de los nuevos procesos: **100 passed**.
+13. Ampliar tests y documentación de los nuevos procesos: **105 passed**.
 14. El enrutado por dominio es una decisión pre-registrada y ablatable
     (`params.rag.domain_routing.enabled`). Su límite conocido: el léxico es
     manual (17/60 relatos declaran dominio). El problema territorial se aborda
@@ -1243,3 +1370,12 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
     (menú lateral). Con el escenario España declarado los hijos de `CM-001` ya
     serían utilizables, pero activarlos (son `residential_services`) exige una
     decisión aparte y una nueva medición.
+
+18. **Ampliación territorial Andalucía/Cataluña** (2026-11-30): manifiesto
+    ampliado a 51 fuentes (`AND-001`, `AND-002`, `CAT-001`, `CAT-002`), corpus
+    de 22 fuentes/42 documentos/36 indexables, índice de 1.591 fragmentos y
+    suite territorial pendiente. La B principal excluye `AND-*`/`CAT-*` con
+    `params.rag.exclude_source_prefixes`; sin filtro, 59/60 prompts cambiaban y
+    entraban 145 fragmentos territoriales. Con filtro, 60/60 `prompt_sha256`
+    idénticos y 0 fragmentos territoriales. No reindexar sin repetir esa
+    comprobación.

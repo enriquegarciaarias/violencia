@@ -144,6 +144,7 @@
             "candidate_k": 40,
             "max_per_document": 2,
             "min_score": null,
+            "exclude_source_prefixes": ["AND-", "CAT-"],
             "max_query_chars": 4000,
             "max_context_chars": 9000,
             "index_dir": null,

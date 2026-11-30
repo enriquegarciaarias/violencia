@@ -24,19 +24,21 @@ manifiesto:
 `SAN-002`.
 
 A ellas se suma `WEB-001` (Observatorio Estatal), incorporada manualmente con
-`--url` / `extra_sources.jsonl`, y dos fuentes promovidas a P0 el 2026-11-29:
-`HEALTH-002` y `HOUS-001`. Total: 18 fuentes seleccionables. `HOUS-002` queda
-como hueco documentado: DERA es una operación estadística agregada por CCAA, no
-un directorio de centros, y la página descriptiva solo ofrece PDF por CCAA de
-2017/2018. El tercer sector (`NETWORK-001`) no se incluye.
+`--url` / `extra_sources.jsonl`, dos fuentes promovidas a P0 el 2026-11-29
+(`HEALTH-002` y `HOUS-001`) y cuatro fuentes territoriales nuevas
+(`AND-001`/`AND-002` de Andalucía y `CAT-001`/`CAT-002` de Cataluña). Total:
+**22 fuentes seleccionables**. `HOUS-002` queda como hueco documentado: DERA es
+una operación estadística agregada por CCAA, no un directorio de centros, y la
+página descriptiva solo ofrece PDF por CCAA de 2017/2018. El tercer sector
+(`NETWORK-001`) no se incluye.
 
-**Estado (2026-11-29):** 18 fuentes seleccionadas y descargadas (15 del
-manifiesto + `WEB-001` + `HEALTH-002` + `HOUS-001`), 0 fallos y **37
-documentos** en `documents.jsonl`. **31 documentos son indexables**.
-`review_queue.jsonl` está vacío; `review_decisions.jsonl` es la worklist
-humana, con 18 filas y todas las decisiones tomadas. `JUST-001` se aprobó con
-cinco PDF hijos y `SAN-001` con dos; `SAN-002-doc-002` quedó fuera por
-duplicado exacto. `WEB-001-doc-001` (menú del Observatorio) se aprueba con
+**Estado (2026-11-30):** 22 fuentes seleccionadas y descargadas (15 del
+manifiesto + `WEB-001` + `HEALTH-002` + `HOUS-001` + las cuatro territoriales),
+0 fallos y **42 documentos** en `documents.jsonl`. **36 documentos son
+indexables**. `review_queue.jsonl` está vacío; `review_decisions.jsonl` es la
+worklist humana, con 22 filas y todas las decisiones tomadas. `JUST-001` se
+aprobó con cinco PDF hijos y `SAN-001` con dos; `SAN-002-doc-002` quedó fuera
+por duplicado exacto. `WEB-001-doc-001` (menú del Observatorio) se aprueba con
 `index_parent: false` y solo se materializa su hijo `WEB-001-doc-002` (RD
 752/2022). `IG-003-doc-001` también está verificado pero no se indexa porque su
 texto es un menú. `HEALTH-002-doc-002` (hoja informativa de atención urgente a
@@ -44,6 +46,23 @@ violencia sexual reciente, Madrid) se indexa como hijo con
 `index_parent: false`. `HOUS-001-doc-001` (RD 326/2026, Plan Estatal de
 Vivienda) se indexa filtrado a los arts. 124-131 vía
 `params.index.article_filters`; el resto de la norma no entra.
+
+**Ampliación territorial (2026-11-30).** Se añadieron dos fuentes por
+comunidad, emparejadas por función:
+
+| Fuente | Tipo | Contenido | Documento(s) |
+|---|---|---|---|
+| `AND-001` | Directorio | Catálogo IAM de Andalucía (72 pp): 900 200 999, 8 centros provinciales y 179 CMIM con teléfono y dirección | `AND-001-doc-001` |
+| `AND-002` | Protocolo sanitario | Protocolo andaluz de agresiones sexuales (2024, 161 pp) | `AND-002-doc-001` |
+| `CAT-001` | Directorio | Directorio de los 16 SIE de Cataluña | `CAT-001-doc-001` + hijo `CAT-001-doc-002` (900 900 120) |
+| `CAT-002` | Protocolo sanitario | Protocolo sanitario catalán de violencias machistas (2026, 92 pp) | `CAT-002-doc-001` |
+
+Las cuatro están etiquetadas como `autonomous_community` y **no** se enrutan
+por los dominios `urgent_healthcare`/`housing_assistance`: la B principal las
+excluye con `params.rag.exclude_source_prefixes` y quedan para la suite
+territorial. Sus `review_decisions` se aprobaron tras revisar extracción y
+contenido. Detalle de selección y verificación en
+`docs/propuesta_implementacion.md` §5.5.
 
 **Páginas de directorio (2026-11-29).** `CM-001-doc-001` (red de atención
 integral de la Comunidad de Madrid) se indexa como página porque describe los
@@ -77,10 +96,11 @@ densidad de enlaces: descartaría también tablas legítimas (protocolos
 `SAN-001`, anexos del BOE), así que no se aplicó; corregirlo exige un
 extractor de *boilerplate* por columnas.
 
-`INDEX` se regeneró (1236 fragmentos, 31 documentos; 30 vectores nuevos). `RAG`
-no cambió ningún prompt: los hijos de `CM-001` quedan en los puestos 17-40 de
-la selección global y sus `support_domain` no están en los dominios enrutados
-(ver `docs/rag.md`).
+`INDEX` se regeneró en esa pasada (1.236 fragmentos, 31 documentos; 30 vectores
+nuevos); la ampliación territorial de 2026-11-30 lo llevó a 1.591. `RAG` no
+cambió ningún prompt: los hijos de `CM-001` quedan en los puestos 17-40 de la
+selección global y sus `support_domain` no están en los dominios enrutados (ver
+`docs/rag.md`).
 
 ## Comandos
 

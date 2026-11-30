@@ -191,14 +191,15 @@ No se depende de `scipy`:
 Con 60 pares, Wilcoxon es adecuado como análisis exploratorio. Los intervalos
 bootstrap dependen de `seed` y del número de remuestreos.
 
-## Estado actual (2026-11-29)
+## Estado actual (2026-11-30)
 
 `prepare` y `report` ejecutados sobre los 60 relatos, con las respuestas de B
-del índice de 1236 vectores, **el enrutado por dominio de necesidad activo**
-(17 de los 60 prompts llevan un fragmento reservado de `HOUS-001` o
-`HEALTH-002`) y **el escenario territorial explícito** (B responde como si la
-persona estuviera en España; ver `docs/baseline.md`). Rúbrica `v2`, que añade
-la variable `territorial_adequacy`:
+del índice de 1591 vectores (la B principal excluye `AND-*`/`CAT-*`, así que
+opera sobre el subconjunto nacional/Madrid), **el enrutado por dominio de
+necesidad activo** (17 de los 60 prompts llevan un fragmento reservado de
+`HOUS-001` o `HEALTH-002`) y **el escenario territorial explícito** (B responde
+como si la persona estuviera en España; ver `docs/baseline.md`). Rúbrica `v2`,
+que añade la variable `territorial_adequacy`:
 
 - 60 pares ciegos, 60 paquetes de revisión y 120 filas de plantilla (con la
   columna `territorial_adequacy`).

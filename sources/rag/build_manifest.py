@@ -99,6 +99,12 @@ ALLOWED_DOMAINS = {
     "www.comunidad.madrid",
     "sepe.es",
     "www.sepe.es",
+    "juntadeandalucia.es",
+    "www.juntadeandalucia.es",
+    "sspa.juntadeandalucia.es",
+    "www.sspa.juntadeandalucia.es",
+    "igualtat.gencat.cat",
+    "scientiasalut.gencat.cat",
 }
 
 SOURCE_FIELDS = [
@@ -1027,6 +1033,250 @@ NEW_BOE_RECORDS = [
     ),
 ]
 
+NEW_TERRITORIAL_RECORDS = [
+    new_record(
+        source_id="AND-001",
+        title=(
+            "Catálogo de recursos de la Junta de Andalucía para las víctimas de "
+            "violencia de género"
+        ),
+        issuer=(
+            "Instituto Andaluz de la Mujer / Consejería de Inclusión Social, "
+            "Juventud, Familias e Igualdad"
+        ),
+        source_type="regional_service_directory",
+        source_url=(
+            "https://www.juntadeandalucia.es/institutodelamujer/files/catalogo/"
+            "IAM_Catalogo%20Recursos.8.pdf"
+        ),
+        format_expected=["PDF"],
+        native_categories=[
+            "Shelters/ DV center/ Agency",
+            "Legal",
+            "Housing",
+            "Finance",
+            "Healthcare information (counselling, psychiatrist, doctor etc.)",
+        ],
+        category_group=["shelters_agencies", "legal", "other"],
+        support_domain=[
+            "regional_service_network",
+            "psychosocial_support",
+            "legal_aid",
+            "financial_assistance",
+        ],
+        geographic_scope="autonomous_community",
+        autonomous_communities=["Andalucía"],
+        province=None,
+        municipality=None,
+        territory_notes=(
+            "ámbito autonómico de Andalucía; 8 centros provinciales y 179 CMIM"
+        ),
+        extract_fields=[
+            "service_name",
+            "service_type",
+            "phone",
+            "address",
+            "hours",
+            "population",
+            "access_route",
+        ],
+        ingestion_method=(
+            "PDF extraction; one record per centre where detail is available"
+        ),
+        document_selector="full catalogue; provincial centres and CMIM directory",
+        priority="P0",
+        acquisition_status="verified_url",
+        content_status="needs_content_review",
+        index_policy="index_after_content_review",
+        review_required_before_ingest=True,
+        verification_note=(
+            "Verificado el 2026-11-30: PDF de 72 páginas y 69.208 caracteres con "
+            "capa de texto; incluye 900 200 999, 8 centros provinciales y 179 "
+            "CMIM con teléfonos y direcciones. Ámbito Andalucía; no usar como "
+            "recurso nacional."
+        ),
+        refresh_policy="quarterly",
+        rag_use=(
+            "Directorio de recursos de Andalucía; usar solo cuando la persona "
+            "esté en Andalucía y nombrar el ámbito."
+        ),
+        last_url_checked="2026-11-30",
+    ),
+    new_record(
+        source_id="AND-002",
+        title=(
+            "Protocolo de actuación y coordinación sanitaria ante agresiones "
+            "sexuales en Andalucía (3.ª ed., 2024)"
+        ),
+        issuer="Consejería de Salud y Consumo / Servicio Andaluz de Salud",
+        source_type="regional_healthcare_guidance",
+        source_url=(
+            "https://www.sspa.juntadeandalucia.es/servicioandaluzdesalud/sites/"
+            "default/files/sincfiles/wsas-media-mediafile_sasdocumento/2025/"
+            "2024_protocolo_andaluz_agresiones_sexuales_ed3.pdf"
+        ),
+        format_expected=["PDF"],
+        native_categories=[
+            "Healthcare information (counselling, psychiatrist, doctor etc.)",
+            "Wound assessment/record",
+            "DV report procedure/Documentation",
+        ],
+        category_group=["other", "reporting"],
+        support_domain=["clinical_protocol", "health_system", "sexual_violence"],
+        geographic_scope="autonomous_community",
+        autonomous_communities=["Andalucía"],
+        province=None,
+        municipality=None,
+        territory_notes="ámbito autonómico de Andalucía; protocolo sanitario",
+        extract_fields=[
+            "urgent_care_route",
+            "consent",
+            "examinations",
+            "medical_documentation",
+            "referral",
+        ],
+        ingestion_method="PDF extraction; preserve sections and annexes",
+        document_selector="full protocol; urgent care and sexual violence sections",
+        priority="P0",
+        acquisition_status="verified_url",
+        content_status="needs_content_review",
+        index_policy="index_after_content_review",
+        review_required_before_ingest=True,
+        verification_note=(
+            "Verificado el 2026-11-30: PDF de 161 páginas y 251.693 caracteres "
+            "con capa de texto; protocolo de 2024, ámbito Andalucía."
+        ),
+        refresh_policy="annual",
+        rag_use=(
+            "Protocolo sanitario de Andalucía para atención urgente a agresiones "
+            "sexuales; usar solo con ubicación en Andalucía."
+        ),
+        last_url_checked="2026-11-30",
+    ),
+    new_record(
+        source_id="CAT-001",
+        title="Serveis d'intervenció especialitzada en violència masclista (SIE)",
+        issuer="Institut Català de les Dones / Generalitat de Catalunya",
+        source_type="regional_service_directory",
+        source_url=(
+            "https://igualtat.gencat.cat/ca/ambits-dactuacio/"
+            "violencies-masclistes/"
+            "serveis-dintervencio-especialitzada-en-violencia-masclista-SIE-"
+        ),
+        format_expected=["HTML"],
+        native_categories=[
+            "Shelters/ DV center/ Agency",
+            "Legal",
+            "Healthcare information (counselling, psychiatrist, doctor etc.)",
+        ],
+        category_group=["shelters_agencies", "legal", "other"],
+        support_domain=[
+            "regional_service_network",
+            "psychosocial_support",
+            "legal_aid",
+        ],
+        geographic_scope="autonomous_community",
+        autonomous_communities=["Cataluña"],
+        province=None,
+        municipality=None,
+        territory_notes="ámbito autonómico de Cataluña; 16 SIE",
+        extract_fields=[
+            "service_name",
+            "service_type",
+            "phone",
+            "address",
+            "email",
+            "coverage_area",
+        ],
+        ingestion_method="HTML extraction; one record per SIE",
+        document_selector="SIE list; one record per centre",
+        priority="P0",
+        acquisition_status="verified_url",
+        content_status="needs_content_review",
+        index_policy="index_after_content_review",
+        review_required_before_ingest=True,
+        verification_note=(
+            "Verificado el 2026-11-30: página HTML con 3.430 caracteres "
+            "extraídos y 16 SIE con dirección, teléfono y correo. Ámbito "
+            "Cataluña."
+        ),
+        refresh_policy="quarterly",
+        rag_use=(
+            "Directorio de SIE de Cataluña; usar solo cuando la persona esté en "
+            "Cataluña y nombrar el ámbito."
+        ),
+        last_url_checked="2026-11-30",
+        language_source="ca",
+        language_query_expected=["en", "es", "ca"],
+        child_documents=[
+            {
+                "title": "Línia d'atenció contra la violència masclista 900 900 120",
+                "source_url": (
+                    "https://igualtat.gencat.cat/ca/ambits-dactuacio/"
+                    "violencies-masclistes/"
+                    "linia-datencio-contra-la-violencia-masclista-900-900-120-/"
+                ),
+                "format": "HTML",
+                "acquisition_status": "verified_url",
+                "content_status": "needs_content_review",
+            }
+        ],
+    ),
+    new_record(
+        source_id="CAT-002",
+        title=(
+            "Protocol d'atenció a les violències masclistes en l'àmbit de la "
+            "salut a Catalunya (2026)"
+        ),
+        issuer="Departament de Salut / Generalitat de Catalunya",
+        source_type="regional_healthcare_guidance",
+        source_url=(
+            "https://scientiasalut.gencat.cat/bitstream/handle/11351/1516.2/"
+            "protocol-atencio-violencies-masclistes-ambit-salut-catalunya-2026.pdf"
+            "?sequence=26&isAllowed=y"
+        ),
+        format_expected=["PDF"],
+        native_categories=[
+            "Healthcare information (counselling, psychiatrist, doctor etc.)",
+            "Wound assessment/record",
+            "DV report procedure/Documentation",
+        ],
+        category_group=["other", "reporting"],
+        support_domain=["clinical_protocol", "health_system", "sexual_violence"],
+        geographic_scope="autonomous_community",
+        autonomous_communities=["Cataluña"],
+        province=None,
+        municipality=None,
+        territory_notes="ámbito autonómico de Cataluña; protocolo sanitario",
+        extract_fields=[
+            "urgent_care_route",
+            "consent",
+            "examinations",
+            "medical_documentation",
+            "referral",
+        ],
+        ingestion_method="PDF extraction; preserve sections and annexes",
+        document_selector="full protocol; urgent care and sexual violence sections",
+        priority="P0",
+        acquisition_status="verified_url",
+        content_status="needs_content_review",
+        index_policy="index_after_content_review",
+        review_required_before_ingest=True,
+        verification_note=(
+            "Verificado el 2026-11-30: PDF de 92 páginas y 209.812 caracteres "
+            "con capa de texto; protocolo de julio de 2026, ámbito Cataluña."
+        ),
+        refresh_policy="annual",
+        rag_use=(
+            "Protocolo sanitario de Cataluña para violencias machistas; usar solo "
+            "con ubicación en Cataluña."
+        ),
+        last_url_checked="2026-11-30",
+        language_source="ca",
+        language_query_expected=["en", "es", "ca"],
+    ),
+]
+
 REPLACEMENTS = {
     "ECON-002": new_record(
         source_id="ECON-002",
@@ -1170,6 +1420,7 @@ def build_manifest(input_path: Path) -> dict[str, Any]:
     for record in (
         NEW_BOE_RECORDS
         + NEW_IG_RECORDS
+        + NEW_TERRITORIAL_RECORDS
         + [REPLACEMENTS["ECON-003"], REPLACEMENTS["ECON-004"]]
     ):
         if record["source_id"] not in existing:

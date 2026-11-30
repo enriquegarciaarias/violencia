@@ -84,10 +84,10 @@ pendiente cerrar la validación ética con la UNED.
 
 ## 4. La biblioteca de la condición B: qué documentos usa
 
-La biblioteca («corpus») se construyó a partir de un **manifiesto de 47 fuentes
-candidatas**. De ellas se descargaron **18 fuentes**, que produjeron **37
+La biblioteca («corpus») se construyó a partir de un **manifiesto de 51 fuentes
+candidatas**. De ellas se descargaron **22 fuentes**, que produjeron **42
 documentos** (algunas fuentes son páginas que contienen o enlazan documentos
-hijos). Finalmente se indexaron **31 documentos**, divididos en **1.236
+hijos). Finalmente se indexaron **36 documentos**, divididos en **1.591
 fragmentos** buscables.
 
 ### 4.1 Fuentes descargadas y utilizadas
@@ -113,8 +113,23 @@ fragmentos** buscables.
 | **WEB-001** | Observatorio Estatal de Violencia sobre la Mujer; de ahí se indexa el Real Decreto 752/2022 que lo regula. | Nacional | 23 |
 | **POL-001** | UFAM (Unidades de Atención a la Familia y Mujer). | Nacional | 0 (no indexada) |
 
-**Total indexado: 1.236 fragmentos de 17 fuentes** (la UFAM quedó fuera porque
-su página no aportó contenido sustantivo tras la revisión).
+**Total indexado: 1.591 fragmentos de 36 documentos** (la UFAM quedó fuera
+porque su página no aportó contenido sustantivo tras la revisión). La
+**condición B principal usa 1.236 fragmentos de 17 fuentes**: excluye a
+propósito los cinco documentos territoriales (cuatro fuentes) añadidos el
+2026-11-30, que quedan reservados para la suite territorial. Son:
+
+| Fuente | Qué aporta | Ámbito | Fragmentos |
+|---|---|---|---:|
+| **AND-001** | Catálogo de recursos del Instituto Andaluz de la Mujer: 900 200 999, 8 centros provinciales y 179 centros municipales con teléfono y dirección. | **Andalucía** | 46 |
+| **AND-002** | Protocolo sanitario andaluz ante agresiones sexuales (2024): atención urgente, consentimiento y documentación. | **Andalucía** | 164 |
+| **CAT-001** | Directorio de los 16 servicios especializados (SIE) de Cataluña, más la línea 900 900 120. | **Cataluña** | 7 |
+| **CAT-002** | Protocolo sanitario catalán de violencias machistas (2026). | **Cataluña** | 138 |
+
+La B principal las excluye con `params.rag.exclude_source_prefixes` para no
+meter recursos autonómicos en relatos sin ubicación; sin ese filtro, 59 de 60
+prompts cambiaban. La suite territorial las usará cuando el escenario declare
+la comunidad.
 
 ### 4.2 Decisiones que conviene conocer
 

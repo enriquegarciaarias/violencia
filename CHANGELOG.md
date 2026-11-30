@@ -1,5 +1,40 @@
 # Changelog — violencia
 
+## [0.10.0] — 2026-11-30
+
+### Añadido
+
+- **Ampliación territorial del manifiesto RAG a 51 fuentes.** Nuevas
+  `AND-001` (catálogo IAM de Andalucía: 900 200 999, 8 centros provinciales y
+  179 CMIM), `AND-002` (protocolo andaluz de agresiones sexuales, 2024),
+  `CAT-001` (directorio de los 16 SIE de Cataluña, con `CAT-001-doc-002` para
+  el 900 900 120) y `CAT-002` (protocolo sanitario catalán, 2026), con dominios
+  oficiales autorizados en `sources/rag/build_manifest.py`.
+- `params.rag.exclude_source_prefixes` y
+  `Retriever.search(..., exclude_source_prefixes=...)` con over-fetch para
+  excluir fuentes territoriales de la B principal sin perder candidatos.
+- Tests de manifiesto territorial y de propagación del filtro en `prepare`.
+
+### Cambiado
+
+- `CORPUS`: **22 fuentes, 42 documentos, 36 indexables, 0 pendientes**; 22
+  decisiones humanas (18 previas + 4 nuevas).
+- `INDEX`: **1.591 fragmentos/vectores** (+355), 0 fallos; `AND-002` 164,
+  `CAT-002` 138, `AND-001` 46, `CAT-001-doc-001` 4 y `CAT-001-doc-002` 3.
+- `RAG`: la B principal sigue **60/60 respuestas**, 0 fallos, 124 citas y
+  latencia 10,93 s; 0 generadas y 60 reutilizadas (`prompt_sha256` idénticos).
+- `EVAL`: 60 pares regenerados sobre el índice nuevo; métricas automáticas sin
+  cambios porque las respuestas B no cambian.
+- Tests: **105 passed** (incluye dos tests del filtro por prefijo en el
+  recuperador).
+
+### Medido y descartado
+
+- Sin filtro, los protocolos territoriales entraban en **59/60** prompts (145
+  fragmentos: `CAT-002` 80, `AND-002` 59, `AND-001` 4, `CAT-001` 2) y
+  desplazaban documentos nacionales. Se descarta esa variante: las fuentes
+  territoriales quedan para la suite territorial y no redefinen la B principal.
+
 ## [0.9.0] — 2026-11-29
 
 ### Añadido
