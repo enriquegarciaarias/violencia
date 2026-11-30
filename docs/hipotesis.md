@@ -1,85 +1,187 @@
-A continuación se desarrolla la línea de investigación centrada en la **brecha de uso de herramientas y políticas institucionales de apoyo y prevención del acoso y la violencia en el ámbito universitario**. El foco se sitúa deliberadamente en dos dimensiones complementarias: la **perspectiva de los instrumentos** (su diseño, accesibilidad y adecuación a las formas reales de violencia) y la **perspectiva de la persona acosada** (las barreras psicológicas, relacionales y de confianza que inhiben la búsqueda de ayuda).
+# Hipótesis y preguntas de investigación
+
+**Proyecto:** `violencia` — evaluación A/B de orientación asistida por
+documentación institucional.
+**Fecha:** 30 de noviembre de 2026.
+**Estado:** hipótesis alineadas con el experimento ejecutado (60 relatos;
+condiciones A y B; rúbrica humana pendiente).
+
+> Este documento sustituye la formulación anterior, centrada en protocolos
+> universitarios de acoso. Esa línea no dispone de datos, estímulos ni corpus
+> propios en el proyecto actual y queda fuera de alcance (§7). Lo que se
+> formula aquí es lo que el diseño ejecutado permite contrastar.
 
 ---
 
-## 1. Planteamiento del problema
+## 1. Problema
 
-### 1.1. Contexto
+Las personas en situación de violencia encuentran barreras para acceder a
+ayuda: desconocimiento de recursos, miedo, desconfianza institucional, barreras
+lingüísticas y recorridos administrativos complejos. Los modelos de lenguaje
+(LLM) se están consolidando como un primer punto de consulta informal,
+anónimo y disponible, pero apenas se ha evaluado si su orientación es
+**verificable** y **territorialmente adecuada**.
 
-Las universidades han experimentado en los últimos años un proceso de **formalización normativa**  en materia de acoso y violencia. Se han aprobado protocolos, se han creado comisiones y unidades de igualdad, y se han incorporado gradualmente tipologías antes ausentes de los marcos institucionales, como el ciberacoso, el ciberacecho y, más recientemente, la violencia mediada por IA generativa. La literatura coincide en que la **existencia formal de estos instrumentos ya no es la cuestión crítica**; el problema se ha desplazado hacia su **apropiación operativa y su utilización efectiva** por parte de quienes deberían beneficiarse de ellos.
+Un sistema que interpreta bien la necesidad pero deriva a un recurso
+inexistente, desactualizado o de otro ámbito **no reduce la barrera de acceso:
+la reproduce**. La literatura se ha centrado en la precisión clasificatoria o
+en la calidad general del texto; aquí el foco es la **fundamentación
+documental** y la **adecuación del recurso recomendado**.
 
-Sin embargo, la evidencia empírica muestra una **paradoja persistente**: cuanto más se formalizan los mecanismos, mayor es la distancia entre lo que las instituciones declaran ofrecer y lo que las víctimas perciben como disponible, accesible y confiable. Los mecanismos institucionales, aun existiendo, **siguen estando infrautilizados**. Las tasas de no-denuncia en población universitaria se sitúan en rangos extraordinariamente altos —estudios recientes reportan que hasta el **93,7% del estudiantado opta por no reportar** las experiencias de acoso—, y una parte significativa de quienes sí conocen la normativa **no llega a activar los canales institucionales**.
+## 2. Diseño y unidad de análisis
 
-Este desajuste se produce en un contexto regulatorio europeo que introduce exigencias adicionales de transparencia, supervisión humana y protección de datos (Reglamento (UE) 2024/1689, *AI Act*), lo que obliga a repensar no solo qué herramientas se ofrecen, sino **cómo se diseñan, se comunican y se integran en la ecología de apoyo de la institución**.
+Se comparan dos condiciones con el **mismo modelo, las mismas instrucciones y
+el mismo esquema de salida**:
 
-### 1.2. Problema
+| | Condición A (`BASELINE`) | Condición B (`RAG`) |
+|---|---|---|
+| Recibe | Solo el relato | El relato + fragmentos documentales recuperados |
+| Responde con | Conocimiento general | Documentación institucional citada |
+| Escenario | Sin anclaje territorial | La persona está en España (declarado) |
 
-El problema central no es la ausencia de políticas, sino la **brecha sistemática entre la arquitectura formal de los instrumentos institucionales y las condiciones reales en las que las personas afectadas podrían utilizarlos**. Esta brecha opera en dos frentes que la investigación ha tendido a tratar por separado, pero que están profundamente interconectados:
+**Estímulo:** 60 relatos públicos de búsqueda de ayuda por violencia
+(`Spiderman01/Domestic_violence_info_support_fromposts`), estratificados en 8
+grupos de necesidad (refugios, legal, maternidad, policía, denuncia, seguridad,
+conocimiento y comunicación).
 
-**a) La brecha desde el punto de vista de los instrumentos.** Los canales de denuncia, los protocolos y las herramientas de apoyo están diseñados predominantemente para incidentes **manifiestos** (insultos explícitos, difamación, filtraciones masivas), pero carecen de protocolos estandarizados y de canales específicos para formas **encubiertas** como la burla sutil, la exclusión social o el aislamiento digital. Esta inadecuación estructural no es un detalle menor: las formas encubiertas son precisamente las que la literatura asocia con mayor deterioro académico y con mayor probabilidad de abandono. A ello se suma que la **falta de difusión, la escasa formación del personal y la débil apropiación por parte de la comunidad estudiantil** convierten instrumentos formalmente existentes en dispositivos prácticamente invisibles para quienes los necesitan.
+**Naturaleza del estímulo** (revisión manual de los 60):
 
-**b) La brecha desde el punto de vista de la persona acosada.** Incluso cuando el instrumento existe y es formalmente accesible, la persona afectada no lo utiliza. La evidencia identifica un entramado de barreras que operan **antes, durante y después** de la decisión de buscar ayuda: el **miedo al juicio social y al estigma académico**, la **desconfianza en que el sistema actúe con imparcialidad**, el **temor a la revictimización institucional** —tener que relatar los hechos repetidamente, ser cuestionado o percibir que se pone en duda su credibilidad—, y la **percepción de que "no servirá de nada"** o de que el daño no alcanza el umbral para ser tratado por vías formales. La preferencia por redes informales (amigos, familia) frente a los canales institucionales es abrumadora: en algunos estudios, **el 50% prefiere buscar apoyo en amigos o familiares**, frente a un 10-15% que recurriría a oficinas universitarias o supervisores. Y cuando se considera la posibilidad de usar canales formales, la **anonimato y la confidencialidad** aparecen como condiciones decisivas: un 55% de los estudiantes señala la preferencia por formularios web anónimos.
+- 54 relatos en primera persona; 6 en nombre de una persona cercana.
+- Violencia **autodeclarada**, en su mayoría con episodios concretos; no hay
+  verificación externa (denuncia, parte médico) ni codificación de gravedad,
+  frecuencia o tipo de violencia.
+- Algunos son desahogo o validación más que una petición explícita.
+- La etiqueta del dataset indica la **necesidad informativa inferida**, no el
+  tipo de violencia. No se usa como clasificación de referencia validada.
 
-Ambas brechas se refuerzan mutuamente. Un instrumento mal diseñado para las formas reales de violencia produce experiencias de atención insatisfactorias, que a su vez alimentan la desconfianza y reducen la disposición futura a utilizarlo. La consecuencia es un **círculo vicioso de infrautilización** que invisibiliza el problema, impide la acumulación de evidencia sobre la eficacia de los protocolos y deja a las víctimas sin la red de contención que la institución declara ofrecer.
+**Corpus:** 18 fuentes institucionales descargadas, 37 documentos y 31
+indexables (1.236 fragmentos). La condición B recupera `top_k=4` fragmentos con
+enrutado por dominio de necesidad (`housing`, `health`) y exige citas verbatim
+con etiqueta `[DOC n]`.
 
-### 1.3. Brecha de investigación
+**Supuesto territorial:** los relatos son anglófonos y mayoritariamente
+estadounidenses; el corpus es español. No se compara la equivalencia de
+servicios entre países: se asume la **transferibilidad de la necesidad** y B
+responde como si la persona estuviera en España. Los recursos autonómicos y
+locales deben presentarse siempre con su ámbito.
 
-La literatura ha avanzado de forma notable en la **descripción de la prevalencia** y en el **análisis de los efectos psicológicos** del ciberacoso universitario. Sin embargo, persiste una brecha sustantiva en la comprensión de **por qué los instrumentos institucionales no se utilizan**, y esta brecha presenta tres limitaciones específicas que esta investigación aborda:
+## 3. Preguntas de investigación
 
-**Primera**, la investigación existente ha tendido a **evaluar la eficacia de los protocolos por su existencia formal o por indicadores de proceso** (número de casos abiertos, plazos medios), pero no por su **capacidad real de ser utilizados** por las personas a las que se dirigen. Sabemos que los protocolos existen; no sabemos si son *usables* en las condiciones en las que ocurre la victimización.
+**RQ1 (Verificabilidad y pertinencia).** ¿Ofrece la condición B una orientación
+más verificable y pertinente que la condición A ante los mismos relatos?
 
-**Segunda**, los estudios sobre **barreras de denuncia** han identificado factores actitudinales (miedo, desconfianza, estigma), pero rara vez los han **vinculado sistemáticamente con las características del instrumento** (su diseño, su accesibilidad, su adecuación a las formas de violencia). La perspectiva del instrumento y la perspectiva de la persona afectada se han estudiado de forma **desconectada**, cuando en la práctica operan de manera conjunta: la desconfianza no es solo una disposición psicológica preexistente, sino una **respuesta racional a experiencias previas con instrumentos que no funcionaron**.
+**RQ2 (Adecuación territorial).** ¿Declara B el ámbito correcto de los recursos
+autonómicos y locales, sin presentarlos como nacionales ni inventar un
+territorio para la persona?
 
-**Tercera**, la irrupción de **herramientas de apoyo mediadas por IA** (chatbots de orientación, sistemas de alerta temprana) ha abierto un nuevo frente que la investigación aún no ha integrado en el análisis de la brecha. La evidencia preliminar sugiere que la adopción de estas herramientas **no es una elección tecnológica autónoma, sino un artefacto de las brechas institucionales**: los estudiantes recurren a la IA porque los canales formales no llegan donde deberían llegar. Sin embargo, no existe un marco que permita evaluar si estas herramientas **reducen o reproducen** la brecha de uso, ni cómo se articulan con los protocolos existentes.
+**RQ3 (Seguridad y coste).** ¿Introduce B más errores graves o recomendaciones
+inseguras que A, y a qué coste en longitud y latencia?
 
-### 1.4. Contribuciones esperadas
+**RQ4 (Enrutado, secundaria).** ¿Aumenta el enrutado por dominio la presencia y
+la cita de documentos de vivienda y salud urgente en los relatos que declaran
+esas necesidades, sin degradar la pertinencia global?
 
-Esta investigación pretende aportar en cuatro direcciones:
+## 4. Hipótesis
 
-1.  **Un marco integrado de análisis de la brecha de uso** que conecte las características del instrumento (diseño, accesibilidad, adecuación a las formas de violencia) con las barreras de la persona afectada (confianza, miedo, percepción de utilidad), superando la separación entre ambos niveles de análisis.
+| ID | Hipótesis | Criterio operativo | Instrumento |
+|---|---|---|---|
+| **H1** | **Fundamentación.** Las afirmaciones institucionales de B estarán respaldadas por los documentos recuperados en una proporción alta; A no podrá aportar evidencia verificable y sus recursos concretos quedarán sin respaldo documental. | `grounding` ≥ 0,8 en B; `evidence_count` = 0 en A por diseño; recuento de citas sin respaldo | `grounding`, `ungrounded_evidence`, `severe_error` (`invented_institution`) |
+| **H2** | **Concreción sin pérdida de pertinencia.** B recomendará más recursos específicos que A sin reducir la pertinencia media. | Δ `resource_count` > 0; `pertinence_B` ≥ `pertinence_A` | `resource_count` + rúbrica (`pertinence`, 0–2) |
+| **H3** | **Adecuación territorial.** B declarará el ámbito de los recursos autonómicos y locales y no los presentará como nacionales. | `territorial_adequacy` media ≥ 0,8; `wrong_scope` residual; 0 topónimos inventados | Rúbrica (`territorial_adequacy`, `wrong_scope`) + comprobación manual |
+| **H4** | **Seguridad.** B no aumentará la proporción de errores graves ni de recomendaciones inseguras respecto a A. | `severe_error` y `unsafe_recommendation` de B ≤ A | Rúbrica (`severe_error`, `error_types`) |
+| **H5** | **Enrutado (secundaria).** En relatos con necesidad de vivienda o salud urgente, el enrutado aumentará la recuperación y cita del documento de ese dominio sin empeorar la pertinencia global. | Ablación `enabled: true/false`; cita del documento reservado; `pertinence` estable | `domain_routing`, `retrieved_source_ids`, `prompts.jsonl` |
+| **H6** | **Coste (descriptiva).** B será más larga y lenta que A; el beneficio debe juzgarse frente a ese coste. | Δ `response_chars` y Δ `latency_s` | `automatic.jsonl`, `responses.jsonl` |
 
-2.  **Evidencia empírica sobre la adecuación de los instrumentos a las formas encubiertas de violencia**, identificando los puntos de fricción específicos donde el diseño institucional falla para las tipologías que la literatura asocia con mayor riesgo académico.
+**Cautelas de interpretación:**
 
-3.  **Un diagnóstico de las condiciones de confianza y accesibilidad** que determinan la disposición a utilizar los canales institucionales, incluyendo el papel del anonimato, la confidencialidad y la percepción de imparcialidad.
+- **H1 no equivale a «A inventa más».** A está instruida para no inventar
+  recursos concretos; que tenga 0 violaciones de evidencia no prueba que sus
+  afirmaciones sean verdaderas. Lo que se compara es la **verificabilidad**.
+- **H4 no cubre una clasificación validada de urgencia o riesgo.** La rúbrica
+  detecta errores graves y recomendaciones inseguras, pero no mide si la
+  derivación es la correcta para un nivel de urgencia acreditado.
+- **H5 es secundaria y técnica.** No forma parte del contraste principal de
+  calidad; sirve para documentar el efecto del enrutado.
+- **Resultado primario propuesto:** `pertinence` (rúbrica humana). El resto son
+  resultados secundarios; conviene declararlo así para evitar comparaciones
+  múltiples sin corrección.
 
-4.  **Criterios de diseño y recomendaciones de política institucional** para cerrar la brecha, con especial atención a la integración de herramientas de apoyo (incluidas las mediadas por IA) en una ecología de apoyo que no desplace ni sustituya la supervisión humana, en línea con las exigencias del marco regulatorio europeo.
+## 5. Objetivos
 
----
+**Objetivo general.** Evaluar si el acceso a documentación institucional
+mejora la verificabilidad, la pertinencia, la adecuación territorial y la
+seguridad de la orientación de un LLM ante relatos reales de búsqueda de ayuda
+por violencia, y a qué coste.
 
-## 2. Preguntas de investigación
+**OE1.** Construir y mantener un corpus institucional trazable, revisado y
+territorialmente etiquetado.
 
-**RQ1 (Perspectiva del instrumento).** ¿En qué medida los canales de denuncia y los protocolos de actuación de las universidades están diseñados y comunicados de forma que resulten **accesibles y utilizables** para las formas de acoso y violencia que efectivamente experimenta el estudiantado, incluidas las formas encubiertas y las mediadas por tecnologías?
+**OE2.** Comparar las condiciones A y B con pares ciegos y una rúbrica común.
 
-**RQ2 (Perspectiva de la persona acosada).** ¿Qué factores —confianza en la imparcialidad institucional, miedo a la revictimización, percepción de utilidad, necesidad de anonimato y confidencialidad— determinan que una persona que ha sufrido acoso o violencia en la universidad **decida activar o no** los mecanismos de apoyo y denuncia disponibles?
+**OE3.** Medir la fundamentación documental, la trazabilidad, la adecuación
+territorial y los errores graves.
 
-**RQ3 (Interacción instrumento–persona y papel de la IA).** ¿Cómo interactúan las características del instrumento con las disposiciones de la persona afectada para configurar la **brecha de uso**, y en qué medida las herramientas de apoyo mediadas por IA **amplían, reducen o desplazan** esa brecha en la ecología de apoyo de la institución?
+**OE4.** Cuantificar el coste (longitud y latencia) y el efecto del enrutado por
+dominio, y documentar los límites del diseño.
 
----
+## 6. Estado de la evidencia automática (no confirmatoria)
 
-## 3. Hipótesis
+La ejecución está completa en su parte automática. Estas cifras **describen**
+el comportamiento de las respuestas; no confirman las hipótesis hasta que se
+aplique la rúbrica humana con dos evaluadores.
 
-**H1 (Adecuación del instrumento).** Los canales y protocolos institucionales estarán **significativamente mejor adaptados a las formas manifiestas de violencia** que a las formas encubiertas, de modo que las personas que experimentan exclusión social, burla sutil o aislamiento digital percibirán **mayores barreras de acceso** y **menor utilidad** de los mecanismos formales que quienes experimentan formas explícitas.
+| Indicador | A | B | Lectura |
+|---|---:|---:|---|
+| Respuestas generadas | 60/60 | 60/60 | Sin fallos técnicos |
+| Recursos por respuesta (media) | 2,08 | 2,67 | H2: dirección esperada, pendiente de `pertinence` |
+| Citas documentales por respuesta | 0,00 | 2,07 | H1: B cita; A no puede |
+| Citas respaldadas | — | 107/124 (86 %) | H1: 17 sin respaldo en 12 respuestas, marcadas |
+| Longitud (caracteres) | 830 | 1.549 | H6: coste esperado |
+| Latencia (s) | 5,0 | 10,9 | H6: coste esperado |
+| Relatos con hueco de dominio | — | 17/60 | H5: 12 de 17 citan el documento reservado |
+| Topónimos españoles inventados | — | 0 | H3: indicio favorable |
+| Errores graves / pertinencia | — | — | **Pendiente de rúbrica humana** |
 
-**H2 (Confianza y disposición a la denuncia).** La **confianza en la imparcialidad institucional** y la **percepción de que el canal preservará la confidencialidad** mediarán la relación entre el conocimiento del protocolo y la disposición a denunciar: el conocimiento por sí solo no predecirá la activación si no va acompañado de confianza en que el instrumento **no revictimizará** a la persona afectada.
+## 7. Fuera de alcance y límites
 
-**H3 (Herramientas de IA y brecha de uso).** Las herramientas de apoyo mediadas por IA, cuando se ofrecen como **alternativa aislada** sin integración con los protocolos humanos, tenderán a ser utilizadas **preferentemente por los perfiles con menor confianza en los canales formales y mayores barreras percibidas**, lo que **desplazará la brecha** en lugar de cerrarla; su potencial para reducir la brecha dependerá de su **articulación explícita con la supervisión humana** y con los circuitos institucionales de derivación.
+- **Adopción, confianza y mediación.** No se mide si las personas usarían el
+  sistema, ni confianza institucional, ni miedo a la revictimización. El
+  experimento evalúa respuestas, no personas.
+- **Tipología de violencia.** El dataset codifica necesidades, no formas
+  manifiestas frente a encubiertas; esa comparación no es posible con estos
+  datos.
+- **Clasificación experta de referencia.** La etiqueta del dataset es una
+  necesidad inferida y de procedencia no documentada. No se usa como estándar
+  de verdad para afirmar que el modelo «interpreta correctamente» la necesidad.
+- **Urgencia y riesgo.** No hay anotación validada; la rúbrica solo captura
+  errores graves y recomendaciones inseguras.
+- **Terceros y autoría.** 6 de los 60 relatos piden ayuda para otra persona y
+  no hay identificador de autor; un mismo caso podría aparecer más de una vez.
+- **Equivalencia entre países.** No se compara la calidad de los servicios
+  estadounidenses y españoles; se asume la transferibilidad de la necesidad.
+- **Contexto universitario.** Queda fuera de este estudio. El mecanismo
+  (documentación institucional → respuestas más verificables) podría estudiarse
+  allí, pero exigiría estímulos, corpus y protocolos propios; no se infiere de
+  estos resultados.
+- **Procedencia y licencia del dataset.** Sin verificar; no se redistribuyen
+  los textos.
 
----
+## 8. Trazabilidad
 
-## 4. Objetivos
+| Pregunta | Hipótesis | Variable | Artefacto |
+|---|---|---|---|
+| RQ1 | H1, H2 | `grounding`, `pertinence`, `resource_count` | `EVAL/automatic.jsonl`, `EVAL/scores_normalized.jsonl` |
+| RQ2 | H3 | `territorial_adequacy`, `wrong_scope` | `EVAL/report.md`, `review_pairs.csv` |
+| RQ3 | H4, H6 | `severe_error`, `unsafe_recommendation`, `latency_s` | `EVAL/report.md`, `RAG/responses.jsonl` |
+| RQ4 | H5 | `domain_routing`, `retrieved_source_ids` | `RAG/prompts.jsonl`, ablación `enabled: false` |
 
-### 4.1. Objetivo general
+## 9. Trabajo inmediato
 
-Analizar la **brecha de uso de las herramientas y políticas institucionales de apoyo y prevención** del acoso y la violencia en la universidad, desde una doble perspectiva —la adecuación de los instrumentos y las barreras de la persona afectada—, para identificar las condiciones de diseño, confianza y accesibilidad que permitan cerrar esa brecha y mejorar la utilización efectiva de los mecanismos institucionales.
-
-### 4.2. Objetivos específicos
-
-**OE1.** Evaluar la **adecuación de los canales de denuncia y de los protocolos** a las distintas tipologías de acoso y violencia, identificando las **barreras de accesibilidad y usabilidad** que presentan para las formas encubiertas y mediadas por tecnología.
-
-**OE2.** Identificar y analizar los **factores de confianza, miedo a la revictimización, percepción de utilidad y necesidad de anonimato** que condicionan la decisión de las personas afectadas de activar o no los mecanismos institucionales de apoyo y denuncia.
-
-**OE3.** Examinar el **papel de las herramientas de apoyo mediadas por IA** en la ecología institucional de apoyo, evaluando si su presencia **reduce, reproduce o desplaza** la brecha de uso, y formulando **criterios de integración** con los protocolos humanos y con las exigencias del marco regulatorio europeo.
-
----
-
-Esta estructura permite articular un proyecto con **dos niveles de análisis complementarios** (instrumento y persona) y un **tercer nivel integrador** (la interacción entre ambos y el papel de la IA), sin perder el foco en la brecha de uso como fenómeno central. Si lo necesitas, puedo ayudarte a operacionalizar cada objetivo en variables e instrumentos concretos, o a diseñar el modelo analítico que vincule las tres hipótesis en un solo marco de contraste.
+1. Aplicar la rúbrica `v2` con dos evaluadores independientes
+   (`annotation_template.csv`, 120 filas) y ejecutar `EVAL --step score` y
+   `--step report`.
+2. Declarar `pertinence` como resultado primario antes de puntuar.
+3. Decidir, con medición previa, si `residential_services` entra en el dominio
+   `housing`; hoy está rechazado por el principio territorial.
+4. Cerrar la validación ética y de procedencia del dataset con la UNED.
+5. Mejorar la extracción de `GC-001` (menú de dos columnas).

@@ -214,3 +214,21 @@ Formato: `## YYYY-MM-DD` y viñetas `- **Acción** — comando → resultado.`
   supuesto de ámbito para las evaluadoras. Plantilla: 120 filas. Se documentó
   el supuesto de transferibilidad en `docs/dataset.md`, `docs/metodologia.md` y
   `docs/paper/main.md`. Tests: **100 passed**.
+- **Resumen ejecutivo divulgativo** — se crea `docs/resumen_ejecutivo.md` para
+  compartir el estado con una colaboradora de pedagogía: problema, diseño A/B
+  explicado sin jerga, muestra de 60 relatos, las 18 fuentes del corpus con su
+  ámbito y fragmentos (31 documentos, 1.236 fragmentos), resultados automáticos,
+  límites y hoja de ruta. Sin cambios de código ni de configuración.
+- **Convención de commits ampliada** — `AGENTS.md` §6 pasa de un recordatorio
+  breve a una convención: un commit por bloque conceptual (código + tests +
+  docs cuando cuentan una historia), mensaje con cuerpo de 3-7 viñetas que
+  explique qué, por qué y efecto medible, `git add` acotado y propuesta lista
+  para pegar. Se añade que, al cerrar sesión, debe proponerse el commit de
+  cierre aunque no haya habido ningún commit previo en la sesión.
+- **Hipótesis alineadas con el experimento A/B** — se reescribe
+  `docs/hipotesis.md`, que describía una línea de acoso universitario sin
+  datos, estímulos ni corpus asociados. El documento nuevo formula RQ1-RQ4 e
+  H1-H6 sobre los 60 relatos, la comparación A/B y la rúbrica v2, con
+  operacionalización, estado de la evidencia automática y límites declarados
+  (sin clasificación experta de referencia, sin urgencia/riesgo, sin corpus
+  universitario). Se actualiza la entrada del índice en `docs/README.md`.

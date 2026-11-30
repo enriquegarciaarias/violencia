@@ -4,8 +4,7 @@
 ![Status](https://img.shields.io/badge/Status-Ingest%20%2B%20Baseline%20%2B%20Corpus%20%2B%20Index%20%2B%20RAG%20%2B%20EVAL-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
-Esqueleto base del proyecto **violencia**, construido sobre el patrón común
-heredado de los proyectos **PSRI** y **SLIP**.
+Esqueleto base del proyecto **violencia**.
 
 **Estado (2026-11-29):** `INGEST`, `BASELINE` (condición A),
 `CORPUS` (18 fuentes, 37 documentos, 31 indexables, 0 pendientes),

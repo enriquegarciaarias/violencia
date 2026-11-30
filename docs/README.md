@@ -11,7 +11,7 @@ Este directorio contiene la documentación del proyecto.
 - [diary.md](diary.md) — diario cronológico de acciones.
 - [pipeline.md](pipeline.md) — plan técnico original del experimento.
 - [metodologia.md](metodologia.md) — fuentes RAG, taxonomías y diseño metodológico.
-- [hipotesis.md](hipotesis.md) — planteamiento, preguntas de investigación e hipótesis.
+- [hipotesis.md](hipotesis.md) — preguntas, hipótesis y trazabilidad del experimento A/B (violencia).
 - [dataset.md](dataset.md) — dataset de ingesta, QC y limitaciones.
 - [baseline.md](baseline.md) — condición A (LLM sin RAG): prompt y ejecución.
 - [corpus.md](corpus.md) — proceso `CORPUS`: descarga, extracción y revisión.

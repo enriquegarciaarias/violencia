@@ -14,6 +14,119 @@ Tests: **100 passed**.
 
 ---
 
+## 🧾 Cierre consolidado de la sesión 2026-11-29
+
+**Commits:** `186136b` (enrutado por dominio de necesidad), `1f1fd5c` (páginas
+de directorio `CM-001`/`GC-001`/`IG-001`) y `1e18e10` (escenario territorial
+España y rúbrica v2). Árbol de trabajo limpio; `results/` sigue gitignorado.
+Las secciones siguientes conservan el detalle de cada bloque.
+
+### Qué salió bien
+
+- **Corpus completo y trazable:** 18 fuentes, **37 documentos**, **31
+  indexables**, 0 pendientes. `BOE-005` (LO 10/2022) entró como texto legal
+  troceado por artículo; `HOUS-001` (RD 326/2026) se indexa solo en los arts.
+  124-131 con `params.index.article_filters`; `HEALTH-002` aporta la hoja
+  `BVCM050737.pdf` como hijo (`index_parent: false`); `CM-001` aporta tres
+  hijos operativos (sistema autonómico de asistencia 2023, Centro de Crisis
+  24 h 900 599 316 y directorio municipal 2026 con teléfono, horario y
+  dirección). `HOUS-002` queda como hueco documentado.
+- **`INDEX`:** 31 documentos → **1236 fragmentos → 1236 vectores** (1206 de
+  caché, 30 nuevos: 19+1+10), 0 fallos; `mxbai-embed-large` y
+  `faiss.IndexFlatIP`.
+- **Enrutado por dominio de necesidad:** 17/60 prompts con hueco reservado
+  (`HOUS-001` 10, `HEALTH-002` 9; `HF0136` y `HF0247` activan los dos);
+  `enabled: false` reproduce la recuperación plana anterior byte a byte.
+- **Escenario territorial explícito en B:** `INSTITUTIONAL_HEADER` declara que
+  la persona está en España y obliga a nombrar el territorio de todo recurso
+  autonómico o local. Con la misma recuperación (7.784 caracteres de contexto
+  medio), **12 de 17** prompts enrutados citan el documento reservado (antes
+  `HF0000` recibía la hoja de Madrid y no la citaba), 13 de 60 mencionan España
+  y 2 Madrid, y **0** topónimos españoles inventados para la persona.
+- **Rúbrica `v2`** con `territorial_adequacy` (0–1 o `NA`), apartado de supuesto
+  de ámbito y plantilla de 120 filas; parser tolerante a la columna ausente.
+- **Supuesto de transferibilidad documentado:** marcadores medidos en
+  `docs/dataset.md` (corpus anglófono, predominantemente estadounidense, sin
+  país/licencia declarados, un rastro australiano) y párrafos listos para el
+  artículo en `docs/paper/main.md` (Método y Limitaciones).
+- Tests: **100 passed**.
+
+### Qué falló o requirió corrección
+
+- **Re-ranking descartado por medición, no por intuición:** `max_src=2` →
+  0/60; `max_src=1` → 3/60; `max_per_document=1` + `max_src=2` → 1/60; banda
+  de score → 0/60; refuerzo por `category_group` → 0/60; `top_k=6` +
+  `max_src=1` → 7/60 con contexto inflado. De ahí el enrutado por dominio.
+- **El dominio `health` era demasiado ancho:** `BOE-005` copaba los 9 huecos;
+  se estrechó a `urgent_healthcare` + `injury_documentation`.
+- **La guarda territorial textual anterior no servía** (`0 de 17` respuestas
+  declaraban ámbito y el modelo descartaba el documento regional). Se sustituyó
+  por un escenario declarado; se descartó un filtro territorial porque ningún
+  relato menciona España ni Madrid y habría suprimido `HEALTH-002` y los hijos
+  de `CM-001` en los 60 relatos.
+- **`residential_services` en `housing` sigue rechazado:** en 6 de 10 relatos
+  de vivienda la red de Madrid ganaría el hueco reservado y desplazaría a
+  `HOUS-001` en relatos sin ubicación. Con el escenario España sería
+  defendible, pero exige decisión y medición aparte.
+- **Filtro de «líneas cortas = menú» descartado:** habría borrado tablas
+  legítimas de `SAN-001` y anexos del BOE. `GC-001` mantiene la limitación
+  (5 de 13 fragmentos son menú lateral).
+- **Enlaces malformados de `GC-001` corregidos** (`_repair_href`): el fallo real
+  era una URL inventada dentro de `web.guardiacivil.es` con `same_domain`.
+- **Fingerprints de `RAG`/`EVAL` no hashean código:** un cambio de código que
+  altere la salida no invalida `prepare` por sí solo.
+- **Rúbrica humana pendiente:** sin dos evaluadores (`human.available = false`,
+  120 filas sin puntuar).
+
+### Estructura, configuración y flujos
+
+- Nuevos: `sources/rag/domain_routing.py` y `tests/test_rag_domain_routing.py`
+  (12 tests). No hay cambios de orden de módulos ni de directorios.
+- `sources/rag/retriever.py` (`search(..., support_domains=...)`) y
+  `sources/rag/rag.py` (`RETRIEVAL_VERSION = 2`, `domain_routing` por prompt y
+  en el manifiesto).
+- `config.json` / `config_example.json`: `params.rag.domain_routing`
+  (`enabled`, `max_domains`, `reserve_slots`, léxico) y
+  `params.index.article_filters`.
+- `sources/corpus/extract.py`: `_repair_href`/`_normalize_links`.
+  `sources/index/chunker.py`: `is_legal` cubre la familia `legislation*`.
+  `sources/index/index.py`: `article_filters`.
+- `sources/baseline/prompt.py`: `TERRITORIAL SCENARIO` solo en
+  `INSTITUTIONAL_HEADER` (A/B mantienen `SYSTEM_PROMPT` y `SCHEMA_BLOCK`).
+- `sources/eval/rubric.py`: `RUBRIC_VERSION = "2"`, variable
+  `territorial_adequacy`. `sources/eval/evaluate.py`: métrica, cabeceras,
+  alias, plantilla, parser, acuerdo y `report_pairs.csv`.
+- Flujo: `CORPUS` (`queue` → editar `review_decisions.jsonl` → `review`); ante
+  cualquier cambio de corpus, `INDEX` → `RAG` → `EVAL`; un cambio del bloque
+  documental de B obliga a `RAG` (`prepare`/`generate`) y `EVAL` aunque la
+  recuperación no cambie.
+- `review_decisions.jsonl` conserva las 18 decisiones humanas; solo se editaron
+  3 filas (copia en `/tmp/opencode/review_decisions.backup-20261129.jsonl`).
+
+### Próximos pasos
+
+1. Aplicar la rúbrica `v2` con dos evaluadores; `--step score` y `--step
+   report`.
+2. Decidir si se activa `residential_services` en `housing` (medir antes).
+3. Cerrar la validación ética y de procedencia del dataset con UNED.
+4. Mejorar la extracción de `GC-001` (dos columnas).
+5. Opcional: detector semántico de dominios o anotación de necesidad E1.
+
+### Estado para reanudar
+
+- Entorno: `.venv` (Python 3.12.15); Ollama 0.30.7; `qwen3:8b`, `qwen2.5:7b`,
+  `llama3.1:8b`, `mxbai-embed-large`; RTX 4060 Ti 8 GB.
+- `.venv/bin/python -m pytest -q` → **100 passed**.
+- `python main.py --proc RAG --subject default --step generate` → reutiliza las
+  60 (mismo `prompt_sha256`).
+- `python main.py --proc EVAL --subject default --step prepare` → 60 pares.
+- `python main.py --proc CORPUS --subject default --step review` → reaplica la
+  worklist (0 pendientes).
+- No borrar `results/output/default/BASELINE/frozen/A_no_rag_v2_20261126/` ni
+  regenerar `review_decisions.jsonl` sin conservar las decisiones humanas.
+
+---
+
 ## ✅ Sesión 2026-11-29 (quater) — escenario territorial España y rúbrica v2
 
 ### Decisión
