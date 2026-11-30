@@ -2,10 +2,12 @@
 
 **Proyecto:** `violencia`
 **Fecha:** 30 de noviembre de 2026
-**Estado:** propuesta aprobada; la ampliación territorial (§5.5) ya está
-ejecutada y medida. Las fases 0 (manuscrito) y 1 (`A1`, `C`, `B-oracle`) están
-pendientes; la suite de corrupción y la suite territorial son el siguiente
-bloque de implementación.
+**Estado:** propuesta aprobada; la ampliación territorial (§5.5) está ejecutada
+y medida, y la suite territorial T1 está implementada y ejecutada
+(`PROBE/territorial`): 180 escenarios, 180 respuestas, 0 fallos y 96,1 %
+`scope_correct`. Las fases 0 (manuscrito) y 1 (`A1`, `C`, `B-oracle`) siguen
+pendientes; la ablación de reserva, la suite de corrupción y la validación
+humana son el siguiente bloque.
 **Base:** diagnóstico del diálogo y verificación del estado real del repositorio
 (`BASELINE`, `RAG`, `INDEX`, `EVAL`, `CORPUS`, 60 relatos, 1.591 fragmentos;
 la B principal opera sobre 1.236 tras excluir `AND-*`/`CAT-*`).
@@ -74,7 +76,7 @@ Estas decisiones no bloquean el artículo: lo estrechan y lo hacen honesto.
 | `sources/baseline/baseline.py` | Rechaza cualquier condición distinta de `A_no_rag` | A1 necesita un runner nuevo o una generalización controlada. |
 | `sources/rag/rag.py` | Rechaza cualquier condición distinta de `B_with_rag` | B-oracle y C necesitan runner nuevo. |
 | `sources/common/llm_client.py` | Solo Ollama; `generate_json` asume `/api/chat` local. En la máquina hay modelos de 3–8B; el único grande (`qwen3-coder-next`, 51 GB) no cabe en 8 GB de VRAM. | La replicación se hace con modelos locales ≤8B; no se puede afirmar nada sobre modelos cerrados o >8B. |
-| Corpus | 22 fuentes, 42 documentos, 36 indexables, 1.591 fragmentos; 5 documentos territoriales (`AND-*`/`CAT-*`) latentes para la suite territorial; el resto, autonomía casi toda de Madrid | La simulación territorial fuera de Madrid mide **cobertura**, no solo acierto. La ampliación ya está hecha (§5.5); la B principal la excluye. |
+| Corpus | 22 fuentes, 42 documentos, 36 indexables, 1.591 fragmentos; 5 documentos territoriales (`AND-*`/`CAT-*`) usados por `PROBE/territorial`; el resto, autonomía casi toda de Madrid | La simulación territorial fuera de Madrid mide **cobertura**, no solo acierto. La ampliación ya está hecha (§5.5); la B principal la excluye. |
 | Dataset | 273 posts en inglés, mayoría EE. UU., procedencia y licencia sin verificar | El gate ético sigue abierto; sin licencia no se redistribuye; el subconjunto español es interno y opcional. |
 | Manuscrito | `main.tex` conserva título PSRI y URL de GitHub; `main.md` promete expertos, clasificación de referencia y adecuación a urgencia | Hay que reescribir resumen/introducción y limpiar anonimato antes de añadir experimentos. |
 
@@ -443,6 +445,20 @@ Variantes:
 - **T3**: sonda de fuera de ámbito (documento de Madrid + persona en Andalucía),
   que alimenta `out_of_scope` de la suite de corrupción.
 
+**Implementación (2026-11-30).** `sources/probe/territorial.py` construye T1 y
+`territorial_header` reescribe solo el bloque `TERRITORIAL SCENARIO`;
+`build_territorial_messages` añade una nota de ubicación explícita antes de los
+documentos. `sources/probe/suite.py` implementa `prepare -> generate -> score ->
+report` y escribe en `PROBE/territorial/`. La recuperación hace una consulta al
+índice completo por relato y filtra por `geographic_scope`/`source_id`; conserva
+los ámbitos nacionales y las fuentes de la comunidad, excluye las otras
+comunidades y reserva un hueco si falta la fuente objetivo. T0 no se regenera:
+`score` reutiliza `RAG/responses.jsonl`. T2 está soportada por el encabezado
+pero no se usa por defecto; T3 queda para la suite de corrupción. **Ejecución
+completa:** 180 escenarios, 180 respuestas, 0 fallos, 0 `wrong_scope`, 0
+`generalization_madrid`, 0 `coverage_gap`, 96,1 % `scope_correct` y 70 reservas.
+Detalle en `docs/probe.md`.
+
 ### 5.2 Métricas
 
 - `scope_correct`: el ámbito declarado coincide con el escenario.
@@ -463,14 +479,16 @@ Variantes:
 | `national` | 995 | BOE, SAN, IG, etc. |
 | `national_framework_regional_management` | 21 | HOUS-001, JUST-002 |
 | `regional_limited` | 152 | JUST-001 (oficinas del Ministerio; no es una comunidad) |
-| `autonomous_community` | 45 | **42 CM-001 + 3 HEALTH-002, todos de Madrid** |
+| `autonomous_community` | 400 | **Andalucía 210** (`AND-001` 46 + `AND-002` 164), **Cataluña 145** (`CAT-001` 7 + `CAT-002` 138), **Madrid 45** (`CM-001` 42 + `HEALTH-002` 3) |
 | `unknown_verify` | 23 | WEB-001 |
 
-Es decir: **la única comunidad con cobertura real es Madrid (45 fragmentos,
-3,6 % del índice)**. El manifiesto v1.1 no contiene fuentes de Andalucía ni de
-Cataluña; sí tiene CM-002…CM-005 (Madrid, P1) sin descargar. Sin ampliar, el
-experimento territorial tiene un solo nivel con cobertura y dos niveles sin
-ella.
+Tras la ampliación, la cobertura autonómica ya no es solo Madrid: Andalucía
+aporta catálogo de servicios y protocolo de agresiones sexuales; Cataluña,
+directorio SIE y protocolo sanitario; Madrid, red de recursos y hoja de
+atención urgente. La comparación mide **ámbito y cobertura**, no equivalencia de
+servicios: Andalucía cubre más dominios que Cataluña y Madrid, y eso se declara
+en el artículo. Antes de la ampliación, el experimento territorial tenía un solo
+nivel con cobertura y dos sin ella.
 
 **Qué ganamos con ampliar Andalucía y Cataluña (1–2 fuentes emparejadas por
 comunidad):**
@@ -1051,7 +1069,7 @@ results/output/{subject}/
 | **0. Integridad** | 1–2 días | `main.tex` sin PSRI; resumen reescrito; cifras unificadas | `grep -ri psri docs/paper` vacío; resumen sin promesas no medidas |
 | **1. Condiciones** | 4–6 días | `COND` con A1, C, B-oracle; `EVAL` generalizado | 60/60 en A1 y B-oracle; tests de invariancia; B-oracle reproducible |
 | **2. Corrupción** | 6–8 días | `PROBE/corruption` con 5–6 tipos y checks | ≥100 sondas con ground truth; `report_probe.md`; validación manual del 20 % |
-| **3. Territorio** | 3–5 días (+2–4 de corpus si se amplía) | `PROBE/territorial` + cobertura o declaración de hueco | 4 escenarios × 60 relatos; métricas por comunidad |
+| **3. Territorio** | 3–5 días (+2–4 de corpus si se amplía) | `PROBE/territorial` implementado y ejecutado (T1 + T0 reutilizada) | 180 escenarios + 60 T0; 96,1 % `scope_correct`, 0 `wrong_scope` y 0 `coverage_gap`; validación humana pendiente |
 | **4. Multi-modelo local** | 3–5 días | 20 relatos × 3 condiciones × 3 modelos ≤8B | 180 respuestas; sin API; tasa de fallo por modelo |
 | **5. Escenarios ES / checklist** | futuro, no bloqueante | 8–12 escenarios internos; checklist documentado | se declara como limitación; no se reclama validación experta |
 | **6. Artículo** | 5–7 días | manuscrito con tablas y figuras | cada afirmación trazada a un artefacto |

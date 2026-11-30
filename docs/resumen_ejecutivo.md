@@ -128,8 +128,10 @@ propósito los cinco documentos territoriales (cuatro fuentes) añadidos el
 
 La B principal las excluye con `params.rag.exclude_source_prefixes` para no
 meter recursos autonómicos en relatos sin ubicación; sin ese filtro, 59 de 60
-prompts cambiaban. La suite territorial las usará cuando el escenario declare
-la comunidad.
+prompts cambiaban. La suite territorial (`PROBE/territorial`) ya usa estas
+fuentes cuando el escenario declara la comunidad: **180 escenarios, 180
+respuestas, 0 fallos**, 96,1 % `scope_correct`, 0 `wrong_scope` y 0
+`coverage_gap`; la validación humana sigue pendiente.
 
 ### 4.2 Decisiones que conviene conocer
 

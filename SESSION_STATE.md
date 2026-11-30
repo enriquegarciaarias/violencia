@@ -1,7 +1,8 @@
 # violencia - Estado de Sesión
 **Fecha:** 2026-11-30
-**Última actualización:** ampliación territorial Andalucía/Cataluña y exclusión
-de fuentes territoriales en la condición B principal. Manifiesto RAG v1.1
+**Última actualización:** ampliación territorial Andalucía/Cataluña, exclusión
+de fuentes territoriales en la condición B principal y suite `PROBE` completa
+(180 escenarios). Manifiesto RAG v1.1
 ampliado a **51 fuentes** (`AND-001`/`AND-002`, `CAT-001`/`CAT-002`); `CORPUS`
 pasa a **22 fuentes, 42 documentos y 36 indexables**; `INDEX` a **1.591
 fragmentos/vectores** (+355), 0 fallos. Las cuatro fuentes nuevas están
@@ -9,13 +10,49 @@ verificadas y revisadas; `CAT-001` incluye el hijo `CAT-001-doc-002` (900 900
 120). Sin filtro, los protocolos territoriales contaminaban **59/60** prompts
 (145 fragmentos); con `params.rag.exclude_source_prefixes: ["AND-", "CAT-"]`
 la B principal queda **idéntica en prompts**: 60/60 `prompt_sha256`, 0 fragmentos
-territoriales y 60 respuestas reutilizadas. Las fuentes quedan como capacidad
-latente para la suite territorial. `EVAL`: 60 pares regenerados sobre el índice
-nuevo, sin cambios de métricas porque la B no cambia. Tests: **105 passed**.
+territoriales y 60 respuestas reutilizadas. Las fuentes quedan reservadas a la
+suite territorial. `EVAL`: 60 pares regenerados sobre el índice nuevo, sin
+cambios de métricas porque la B no cambia. `PROBE`: suite territorial completa
+con **180 escenarios**, 180 respuestas, 0 fallos y 96,1 % `scope_correct`.
+Tests: **113 passed** (incluye 8 tests nuevos de la suite territorial).
 
 **Decisión de comparabilidad:** la ampliación no se usa para redefinir la B
 principal; se reserva para la suite territorial (fase 3). Cualquier reindexado
 debe repetir la comprobación de invariancia de los 60 `prompt_sha256`.
+
+---
+
+## 🧭 Suite territorial `PROBE` (2026-11-30)
+
+- **Implementada** en `sources/probe/` (`territorial.py` + `suite.py`) con pasos
+  `prepare -> generate -> score -> report`. Registrada en `main.py` y con
+  `--suite` en CLI. Escribe en `PROBE/territorial/` y no toca `RAG/` ni la B
+  principal.
+- **Escenarios T1 explícitos** para Andalucía, Cataluña y Madrid. Cada escenario
+  añade una nota de ubicación y reescribe solo el bloque `TERRITORIAL SCENARIO`
+  de `INSTITUTIONAL_HEADER`; `SYSTEM_PROMPT` y `SCHEMA_BLOCK` no cambian.
+- **Recuperación filtrada:** una consulta al índice completo por relato; se
+  conservan los ámbitos nacionales y las fuentes de la comunidad; se excluyen
+  las fuentes autonómicas de otras comunidades. Si falta la comunidad en la
+  selección global, se reserva un hueco con el mejor candidato autonómico.
+- **Métricas automáticas:** `scope_correct`, `wrong_scope`,
+  `generalization_madrid`, `asked_location`, `coverage_gap` y auditoría de citas
+  con `grounding`. La línea base T0 se toma de `RAG/responses.jsonl` y no se
+  regenera.
+- **Ejecución completa:** 60 relatos × 3 comunidades = **180 escenarios**;
+  **180/180 respuestas**, 0 fallos (177 generadas + 3 reutilizadas) y 0
+  fallbacks, todas con `qwen3:8b`. `scope_correct`: Andalucía 93,3 %, Cataluña
+  96,7 %, Madrid 98,3 %, total 96,1 %; `wrong_scope` 0,0 %;
+  `generalization_madrid` 0,0 %; `coverage_gap` 0,0 %; 70 reservas (9/5/56).
+  Evidencia: 178/180 respuestas con citas, 355 citas (317 respaldadas, 38 sin
+  respaldo) en 29 respuestas. La línea base T0 (60 respuestas B existentes)
+  tiene `wrong_scope` 3,3 % (2 respuestas mencionan Madrid sin ubicación).
+- **Lectura:** los 7 escenarios con `scope_correct=false` no nombran otra
+  comunidad, sino que omiten la comunidad o solo citan el marco nacional; el
+  fragmento autonómico estaba en el contexto. Es un fallo de declaración, no de
+  recuperación. La validación humana sigue pendiente.
+- **Pendiente:** medir la ablación `reserve_target_slots: 0`, implementar
+  `PROBE/corruption` y aplicar la rúbrica humana. La suite no sustituye A/B.
 
 ---
 

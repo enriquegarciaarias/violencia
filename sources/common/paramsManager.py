@@ -39,7 +39,7 @@ def manageArgs():
     Returns:
         argparse.Namespace: Argumentos parseados con los atributos
             `subject`, `proc`, `step`, `serverGPU`, `subjects`, `limit`,
-            `force` y `dry_run`.
+            `suite`, `force` y `dry_run`.
     """
     parser = argparse.ArgumentParser(
         description="Punto de entrada del proyecto. Gestiona modos de proceso y ejecución por pasos."
@@ -50,6 +50,7 @@ def manageArgs():
     parser.add_argument('--serverGPU', type=str, help="Modo dividido local↔servidor GPU: 'start' (parte interactiva local) o 'server' (parte GPU no interactiva)", default=None)
     parser.add_argument('--subjects', type=str, help="Subconjunto de sujetos del dataset (p. ej. 'S2,S3'); vacío = todos", default=None)
     parser.add_argument('--limit', type=int, help="Máximo de elementos a procesar (pruebas de humo)", default=None)
+    parser.add_argument('--suite', type=str, help="Suite de PROBE (por defecto: territorial)", default=None)
     parser.add_argument('--url', action='append', help="URL de una fuente nueva a incorporar al corpus (repetible); se guarda en extra_sources.jsonl", default=None)
     parser.add_argument('--force', action='store_true', help="Recalcular artefactos aunque existan con el mismo fingerprint")
     parser.add_argument('--dry-run', action='store_true', help="Resolver configuración y rutas sin ejecutar el pipeline")

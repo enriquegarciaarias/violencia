@@ -284,3 +284,30 @@ Formato: `## YYYY-MM-DD` y viñetas `- **Acción** — comando → resultado.`
 - **Tests** — `.venv/bin/python -m pytest -q` → **105 passed** (3 nuevos de
   manifiesto territorial, 2 del filtro por prefijo en `Retriever` y ajuste de
   los fakes de RAG/enrutado).
+- **Suite territorial `PROBE`** — se implementa `sources/probe/territorial.py`
+  (escenarios T1, nota de ubicación, reescritura del bloque `TERRITORIAL
+  SCENARIO` y parser léxico) y `sources/probe/suite.py` (`prepare -> generate ->
+  score -> report`). La recuperación usa el índice completo una vez por relato y
+  filtra por `geographic_scope`/`source_id`; conserva ámbitos nacionales y las
+  fuentes de la comunidad, excluye las otras comunidades y reserva un hueco si
+  falta la fuente objetivo. No toca la B principal. `config.json`,
+  `config_example.json`, `main.py`, `paramsManager.py`, `docs/probe.md` y
+  `tests/test_probe_territorial.py` actualizados; `docs/README.md`, `README.md`,
+  `AGENTS.md`, `SESSION_STATE.md` y `CHANGELOG.md` documentan el proceso.
+- **Prueba de humo territorial** — `python main.py --proc PROBE --subject
+  default --dry-run` → 180 escenarios; `--step prepare --limit 1` → 3
+  escenarios; `--step generate` → 3/3 respuestas, 0 fallos; `--step score` →
+  3 escenarios + 60 filas T0; `--step report` → `report_territorial.md`.
+- **Suite territorial completa** — `python main.py --proc PROBE --subject
+  default --step prepare` → 180 escenarios; `--step generate` → **180/180
+  respuestas**, 0 fallos (177 generadas + 3 reutilizadas), 0 fallbacks;
+  `--step score` → 180 escenarios + 60 filas T0; `--step report --force` →
+  informe. Resultado: `scope_correct` 93,3 % (Andalucía), 96,7 % (Cataluña),
+  98,3 % (Madrid) y 96,1 % global; `wrong_scope` 0,0 %;
+  `generalization_madrid` 0,0 %; `coverage_gap` 0,0 %; 70 reservas (9/5/56);
+  178/180 respuestas con citas (355 citas: 317 respaldadas, 38 sin respaldo en
+  29 respuestas). T0: 60 respuestas B existentes, `wrong_scope` 3,3 % (2).
+  Los 7 escenarios sin `scope_correct` omiten la comunidad o solo citan el
+  marco nacional; es un fallo de declaración, no de recuperación.
+- **Tests** — `.venv/bin/python -m pytest -q` → **113 passed** (8 nuevos de
+  escenarios, encabezado, filtro, reserva y parser territorial).

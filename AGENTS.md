@@ -41,17 +41,24 @@ sobre el patrón común heredado de **PSRI** y **SLIP**. Proporciona:
 - Evaluación (`sources/eval/`, proceso `EVAL`): pares ciegos A/B, rúbrica
   humana, métricas automáticas, acuerdo entre evaluadores y análisis pareado
   (bootstrap, Wilcoxon y McNemar).
+- Suite territorial (`sources/probe/`, proceso `PROBE`): escenarios con
+  ubicación explícita, recuperación filtrada por `geographic_scope`/`source_id`,
+  reserva de la fuente autonómica, parser léxico de ámbito y línea base T0
+  reutilizada de B. No modifica la condición B principal.
 - **Estado (2026-11-30):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
   v1.1 ampliado (51 fuentes), `CORPUS` (22 fuentes, 42 documentos, 36
   indexables, 0 pendientes), `INDEX` (36 documentos → 1591 fragmentos → 1591
   vectores), `RAG` (condición B con enrutado por dominio, escenario territorial
   español y exclusión de `AND-*`/`CAT-*` en la B principal; 60/60 respuestas,
-  0 fallos, 17 prompts con `HOUS-001`/`HEALTH-002`) y `EVAL` (60 pares ciegos,
+  0 fallos, 17 prompts con `HOUS-001`/`HEALTH-002`), `EVAL` (60 pares ciegos,
   rúbrica v2 con `territorial_adequacy`, métricas automáticas e informe
-  pareado; rúbrica humana pendiente) implementados y ejecutados. La ampliación
-  territorial añade `AND-001`/`AND-002` y `CAT-001`/`CAT-002`; no altera la B
-  principal (60/60 `prompt_sha256` idénticos) porque las fuentes territoriales
-  quedan para la suite territorial.
+  pareado; rúbrica humana pendiente) y `PROBE` (suite territorial T1 con
+  Andalucía, Cataluña y Madrid; recuperación filtrada, reserva de fuente
+  autonómica y línea base T0; 180/180 respuestas, 0 fallos, 0 generalización a
+  Madrid y 96,1 % `scope_correct`) implementados y ejecutados. La ampliación territorial
+  añade `AND-001`/`AND-002` y `CAT-001`/`CAT-002`; no altera la B principal
+  (60/60 `prompt_sha256` idénticos) porque las fuentes territoriales quedan
+  para la suite territorial.
 - Configuración global en `config.json` (gitignorado; crear desde
   `config_example.json`) con opción de merge profundo de configuración por
   subject (`results/input/{subject}/config.json`).
@@ -82,6 +89,7 @@ violencia/
 │   ├── index.md
 │   ├── rag.md
 │   ├── eval.md
+│   ├── probe.md
 │   ├── rag_sources_review.md
 │   ├── metodologia.md
 │   ├── hipotesis.md
@@ -128,6 +136,10 @@ violencia/
 │   │   ├── retriever.py         # consulta FAISS (filtro por dominio y fuente)
 │   │   ├── domain_routing.py    # enrutado por dominio de necesidad (B)
 │   │   └── rag.py               # proceso RAG (condición B: prepare/generate)
+│   ├── probe/
+│   │   ├── __init__.py
+│   │   ├── territorial.py       # escenarios, filtro de ámbito y parser
+│   │   └── suite.py             # proceso PROBE (prepare/generate/score/report)
 │   └── eval/
 │       ├── __init__.py
 │       ├── rubric.py            # rúbrica, pares ciegos y métricas
@@ -252,6 +264,41 @@ La evaluación se configura en `params.eval`:
 opciones A/B y `seed` fija tanto ese orden como los bootstrap. Ver
 `docs/eval.md`.
 
+La suite territorial se configura en `params.probe.territorial`:
+
+```json
+{
+  "locations": ["Andalucia", "Cataluna", "Madrid"],
+  "variant": "T1_explicit",
+  "location_sources": {
+    "Andalucia": ["AND-001", "AND-002"],
+    "Cataluna": ["CAT-001", "CAT-002"],
+    "Madrid": ["CM-001", "HEALTH-002"]
+  },
+  "location_labels": {
+    "Andalucia": "Andalucía",
+    "Cataluna": "Cataluña",
+    "Madrid": "Comunidad de Madrid"
+  },
+  "allowed_geographic_scopes": [
+    "national",
+    "national_framework_regional_management",
+    "regional_limited",
+    "unknown_verify",
+    "autonomous_community"
+  ],
+  "top_k": 4,
+  "max_per_document": 2,
+  "reserve_target_slots": 1,
+  "include_baseline": true
+}
+```
+
+La recuperación conserva los ámbitos nacionales y solo las fuentes de la
+comunidad del escenario; las fuentes autonómicas de otras comunidades se
+excluyen. Si la selección global no incluía la comunidad, se reserva un hueco.
+`region_lexicon` permite ajustar el parser léxico. Ver `docs/probe.md`.
+
 ---
 
 ## 4. Ejecución
@@ -268,6 +315,7 @@ Flags:
 - `--serverGPU`: `start` (parte interactiva local) o `server` (parte GPU).
 - `--subjects`: subconjunto de sujetos del dataset (p. ej. `S2,S3`).
 - `--limit`: máximo de elementos a procesar (pruebas de humo).
+- `--suite`: suite de `PROBE` (por defecto `territorial`).
 - `--force`: recalcular artefactos aunque el fingerprint coincida.
 - `--dry-run`: resolver configuración y rutas sin ejecutar.
 - `--url`: URL de una fuente nueva para `CORPUS` (repetible); se guarda en
@@ -542,6 +590,44 @@ Métricas automáticas (A vs B): recursos 2,083 vs 2,667 (Δ +0,583; IC 0,450–
 caracteres 829,98 vs 1548,60; evidencia 0,000 vs 2,067; latencia 5,007 vs
 10,935 s. Conteos: 0 respuestas sin ayuda, 0 violaciones de evidencia en A, 12
 respuestas de B con 17 citas sin respaldo y 0 esquemas inválidos.
+
+### Suite territorial — PROBE
+
+```bash
+# Resolver configuración y número de escenarios
+python main.py --proc PROBE --subject default --dry-run
+
+# Congelar escenarios y prompts (no llama al LLM)
+python main.py --proc PROBE --subject default --step prepare
+
+# Prueba de humo: 2 relatos × 3 comunidades = 6 escenarios
+python main.py --proc PROBE --subject default --step prepare --limit 2
+python main.py --proc PROBE --subject default --step generate
+
+# Puntuar y generar el informe
+python main.py --proc PROBE --subject default --step score
+python main.py --proc PROBE --subject default --step report
+```
+
+`PROBE` es una condición de sondeo separada de A/B. Para cada relato se hace
+una consulta al índice completo y se reutiliza para las tres comunidades; luego
+se filtra por `geographic_scope` y `source_id`, se seleccionan `top_k=4` y se
+reserva un hueco si falta la fuente autonómica. El prompt compartido no cambia:
+solo se reescribe `TERRITORIAL SCENARIO` y se añade una nota de ubicación
+explícita. `score` añade la línea base T0 desde `RAG/responses.jsonl` sin
+regenerarla. Salidas en `results/output/{subject}/PROBE/territorial/`:
+`scenarios.jsonl`, `prompts.jsonl`, `responses.jsonl`, `failed.jsonl`,
+`scores.jsonl`, `report_territorial.md`, `report_territorial.json`,
+`summary.csv` y `manifest.json`. Detalle en `docs/probe.md`.
+
+**Estado actual (2026-11-30):** ejecución completa de **180 escenarios** (60
+relatos × 3 comunidades), **180 respuestas**, 0 fallos (177 generadas + 3
+reutilizadas) y 0 fallbacks. `scope_correct`: Andalucía 93,3 %, Cataluña 96,7 %,
+Madrid 98,3 % y total 96,1 %; `wrong_scope` 0,0 %; `generalization_madrid` 0,0 %;
+`coverage_gap` 0,0 %; 70 huecos reservados (9/5/56). Evidencia: 178/180
+respuestas con citas, 355 citas (317 respaldadas, 38 sin respaldo). La línea
+base T0 son las 60 respuestas B existentes; no se regeneran. La B principal no
+se toca.
 
 ---
 
@@ -1172,8 +1258,9 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
 - Asimetría declarada: `AND-001` cubre más servicios (vivienda, ayuda
   económica, salud) que `CAT-001`, limitado a los SIE. Es profundidad, no
   función; se documenta en el artículo.
-- La suite territorial aún no está implementada; las fuentes están indexadas
-  pero la B principal las excluye a propósito.
+- En esta sesión la suite territorial aún no estaba implementada; se implementó
+  y ejecutó después (ver §8octies). Las fuentes están indexadas y la B principal
+  las excluye a propósito.
 
 ### Estructura, configuración y flujos
 
@@ -1192,9 +1279,9 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
 
 ### Próximos pasos
 
-1. Implementar la suite territorial (fase 3 del plan): escenarios con
-   ubicación explícita y recuperación filtrada por `geographic_scope`, sin
-   tocar la B principal.
+1. ~~Implementar la suite territorial~~ **Hecho** (2026-11-30, §8octies):
+   escenarios con ubicación explícita y recuperación filtrada por
+   `geographic_scope`, sin tocar la B principal.
 2. Mantener la fase 0 (arreglos del manuscrito) y la fase 1 (`A1`, `C`,
    `B-oracle`) antes de la matriz multi-modelo.
 3. No reindexar ni regenerar la B principal sin repetir la comprobación de
@@ -1217,6 +1304,101 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
 - No borrar
   `results/input/RAG/AERA_Violencia_RAG_fuentes_maestro_v1.1_pre_territorial_20261130.json`
   (manifiesto previo de 47 fuentes).
+
+---
+
+## 8octies. Suite territorial (2026-11-30)
+
+### Qué salió bien
+
+- **Proceso `PROBE` implementado** en `sources/probe/suite.py` con pasos
+  `prepare -> generate -> score -> report`; registrado en `main.py` y con
+  `--suite` en `paramsManager.py`. Escribe en `PROBE/territorial/` y no toca
+  `RAG/` ni la B principal.
+- **Escenarios T1 explícitos** en `sources/probe/territorial.py`: una fila por
+  relato y comunidad (Andalucía, Cataluña, Madrid), con nota de ubicación en el
+  `USER ACCOUNT` y reescritura solo del bloque `TERRITORIAL SCENARIO` de
+  `INSTITUTIONAL_HEADER`. `SYSTEM_PROMPT` y `SCHEMA_BLOCK` siguen idénticos.
+- **Recuperación filtrada por ámbito/fuente:** una consulta al índice completo
+  por relato; se conservan los ámbitos nacionales y las fuentes de la
+  comunidad; se excluyen las fuentes autonómicas de las otras comunidades. Si
+  la selección global no incluía la comunidad, se reserva un hueco con el mejor
+  candidato autonómico.
+- **Parser léxico de ámbito** (`scope_correct`, `wrong_scope`,
+  `generalization_madrid`, `asked_location`, `coverage_gap`) y auditoría de
+  citas con el mismo `grounding` de B. `score` añade la línea base T0 desde
+  `RAG/responses.jsonl` sin regenerarla.
+- **Configuración** `params.probe.territorial` en `config.json` y
+  `config_example.json`; `docs/probe.md` documenta escenarios, métricas,
+  comandos, salidas y límites.
+- **Ejecución completa:** `prepare` → 180 escenarios (60 × 3 comunidades);
+  `generate` → 180/180 respuestas, 0 fallos (177 generadas + 3 reutilizadas),
+  0 fallbacks, todas con `qwen3:8b`; `score` → 180 escenarios + 60 filas T0;
+  `report` → `report_territorial.md`. `scope_correct`: Andalucía 93,3 %,
+  Cataluña 96,7 %, Madrid 98,3 %, total 96,1 %; `wrong_scope` 0,0 %;
+  `generalization_madrid` 0,0 %; `coverage_gap` 0,0 %; 70 reservas (9/5/56).
+  Evidencia: 178/180 respuestas con citas, 355 citas (317 respaldadas, 38 sin
+  respaldo) en 29 respuestas. La línea base T0 tiene `wrong_scope` 3,3 % (2
+  respuestas mencionan Madrid sin ubicación declarada).
+- Tests: **113 passed** (8 nuevos de escenarios, encabezado, filtro, reserva y
+  parser).
+
+### Qué falló o requirió corrección
+
+- El test inicial de reserva usaba el mismo `document_id` para dos fragmentos
+  nacionales y `max_per_document=1` seleccionaba la fuente objetivo antes de
+  tiempo; se corrigió el fixture, no el código.
+- La reserva de un hueco es una decisión de la suite, no de B: garantiza que el
+  modelo vea la fuente de su comunidad, pero impide medir el desplazamiento
+  puro. Se documenta como decisión y queda como ablación pendiente
+  (`reserve_target_slots: 0`).
+- El parser es léxico y no distingue una recomendación errónea de una mención
+  comparativa; `generalization_madrid` es una cota estricta. La validación
+  humana sigue pendiente.
+- Los 7 escenarios con `scope_correct=false` no nombran otra comunidad: no
+  mencionan ninguna o solo el marco nacional, aunque el fragmento autonómico
+  estaba en el contexto. Es un fallo de declaración, no de recuperación.
+- La ejecución completa no es una validación humana: es una medición automática
+  de ámbito y cobertura.
+
+### Estructura, configuración y flujos
+
+- Nuevos: `sources/probe/__init__.py`, `sources/probe/territorial.py`,
+  `sources/probe/suite.py` y `tests/test_probe_territorial.py`.
+- `main.py`: `"PROBE": "sources.probe.suite.run"`.
+- `paramsManager.py`: `--suite` (por defecto `territorial`).
+- `config.json` / `config_example.json`: `params.probe.territorial`.
+- `docs/probe.md` y entradas en `docs/README.md` y `README.md`.
+- El flujo existente no cambia: `CORPUS -> INDEX -> RAG -> EVAL`; `PROBE`
+  consume `INDEX` y `RAG/responses.jsonl` en lectura.
+
+### Próximos pasos
+
+1. Medir la ablación `reserve_target_slots: 0` para separar cobertura de
+   desplazamiento.
+2. Implementar la suite de corrupción (`PROBE/corruption`) y conectar
+   `out_of_scope` con T3.
+3. Aplicar la rúbrica humana de `EVAL` y, si se decide, una validación humana
+   específica de la suite territorial.
+4. Revisar los 7 escenarios sin comunidad declarada para distinguir omisión de
+   estilo de fallo de ámbito.
+
+### Estado para reanudar
+
+- Entorno: `.venv` (Python 3.12.15); Ollama 0.30.7; `qwen3:8b`,
+  `qwen2.5:7b`, `llama3.1:8b`, `mxbai-embed-large`; RTX 4060 Ti 8 GB.
+- Comandos:
+  - `source .venv/bin/activate`
+  - `.venv/bin/python -m pytest -q` → 113 passed
+  - `python main.py --proc PROBE --subject default --dry-run` → 180
+    escenarios
+  - `python main.py --proc PROBE --subject default --step generate` →
+    reutiliza las 180 respuestas (idempotente)
+  - `python main.py --proc PROBE --subject default --step report` →
+    `PROBE/territorial/report_territorial.md`
+- No borrar
+  `results/output/default/BASELINE/frozen/A_no_rag_v2_20261126/` ni
+  `results/output/default/PROBE/territorial/` durante la revisión.
 
 ---
 
@@ -1374,8 +1556,17 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
 18. **Ampliación territorial Andalucía/Cataluña** (2026-11-30): manifiesto
     ampliado a 51 fuentes (`AND-001`, `AND-002`, `CAT-001`, `CAT-002`), corpus
     de 22 fuentes/42 documentos/36 indexables, índice de 1.591 fragmentos y
-    suite territorial pendiente. La B principal excluye `AND-*`/`CAT-*` con
+    suite territorial implementada después (§8octies). La B principal excluye
+    `AND-*`/`CAT-*` con
     `params.rag.exclude_source_prefixes`; sin filtro, 59/60 prompts cambiaban y
     entraban 145 fragmentos territoriales. Con filtro, 60/60 `prompt_sha256`
     idénticos y 0 fragmentos territoriales. No reindexar sin repetir esa
     comprobación.
+
+19. **Suite territorial `PROBE`** (2026-11-30): implementada y ejecutada en
+    `sources/probe/` con escenarios T1 para Andalucía, Cataluña y Madrid,
+    recuperación filtrada por `geographic_scope`/`source_id`, reserva de la
+    fuente autonómica y línea base T0 desde `RAG/responses.jsonl`. Resultado:
+    180/180 respuestas, 0 fallos, 0 `wrong_scope`, 0 `generalization_madrid`,
+    0 `coverage_gap` y 96,1 % `scope_correct`; 70 reservas. No modifica la B
+    principal. Detalle en `docs/probe.md`.

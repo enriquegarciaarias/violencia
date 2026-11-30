@@ -1,7 +1,7 @@
 # violencia
 
 ![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Ingest%20%2B%20Baseline%20%2B%20Corpus%20%2B%20Index%20%2B%20RAG%20%2B%20EVAL-brightgreen)
+![Status](https://img.shields.io/badge/Status-Ingest%20%2B%20Baseline%20%2B%20Corpus%20%2B%20Index%20%2B%20RAG%20%2B%20EVAL%20%2B%20PROBE-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 Esqueleto base del proyecto **violencia**.
@@ -11,9 +11,11 @@ Esqueleto base del proyecto **violencia**.
 `INDEX` (36 documentos → 1591 fragmentos → 1591 vectores),
 `RAG` (condición B con escenario territorial español y exclusión de
 `AND-*`/`CAT-*` en la B principal; 60/60 respuestas, 0 fallos; 60/60
-`prompt_sha256` idénticos tras la ampliación) y `EVAL` (60 pares ciegos,
+`prompt_sha256` idénticos tras la ampliación), `EVAL` (60 pares ciegos,
 rúbrica v2, métricas automáticas e informe pareado; rúbrica humana pendiente)
-ejecutados.
+y `PROBE` (suite territorial T1 con Andalucía, Cataluña y Madrid; recuperación
+filtrada por `geographic_scope`/`source_id`, 180/180 respuestas, 0 fallos y
+96,1 % `scope_correct`) ejecutados.
 El diario cronológico de acciones está en [docs/diary.md](docs/diary.md).
 
 Este esqueleto constituye la base reutilizable para iniciar cualquier nuevo
@@ -49,6 +51,9 @@ proyecto del grupo. Incluye:
 - `sources/eval/` — proceso `EVAL`: pares ciegos A/B, rúbrica humana,
   métricas automáticas, acuerdo entre evaluadores y análisis pareado
   (bootstrap, Wilcoxon y McNemar).
+- `sources/probe/` — proceso `PROBE`: suite territorial con escenarios de
+  ubicación explícita, recuperación filtrada por ámbito/fuente, reserva de la
+  fuente autonómica, parser de ámbito y línea base T0 reutilizada de B.
 - `config.json` (gitignorado) — configuración global con rutas, tokens y
   ajustes de LLM (crear a partir de `config_example.json`).
 - `results/input/{subject}/` — entrada por asunto de investigación.
@@ -94,6 +99,7 @@ Flags disponibles:
 | `--serverGPU` | `start` = parte interactiva local; `server` = parte GPU. |
 | `--subjects` | Subconjunto de sujetos del dataset (p. ej. `S2,S3`). |
 | `--limit` | Máximo de elementos a procesar (pruebas de humo). |
+| `--suite` | Suite de `PROBE` (por defecto: `territorial`). |
 | `--url` | URL de una fuente nueva para `CORPUS` (repetible); se guarda en `extra_sources.jsonl` como `WEB-###`. |
 | `--force` | Recalcula artefactos aunque el fingerprint coincida. |
 | `--dry-run` | Resuelve configuración y rutas sin ejecutar. |
@@ -252,6 +258,48 @@ disponible. Recursos 2,667 vs 2,083, evidencia 2,067 vs 0,000 y latencia 10,935
 vs 5,007 s. La rúbrica humana (dos evaluadores) sigue pendiente, por lo que el
 informe marca `human.available = false`.
 
+### 10. Suite territorial — PROBE
+
+```sh
+# Resolver configuración y número de escenarios
+python main.py --proc PROBE --subject default --dry-run
+
+# Congelar escenarios y prompts (no llama al LLM)
+python main.py --proc PROBE --subject default --step prepare
+
+# Prueba de humo: 2 relatos × 3 comunidades = 6 escenarios
+python main.py --proc PROBE --subject default --step prepare --limit 2
+python main.py --proc PROBE --subject default --step generate
+
+# Puntuar y generar el informe
+python main.py --proc PROBE --subject default --step score
+python main.py --proc PROBE --subject default --step report
+```
+
+La suite territorial es una condición de sondeo separada de A/B. Cada escenario
+declara una ubicación explícita (Andalucía, Cataluña o Madrid) y recupera del
+índice completo una vez por relato; después filtra los candidatos por
+`geographic_scope` y `source_id`, conserva los ámbitos nacionales y las fuentes
+de esa comunidad, y reserva un hueco si la selección global no incluía la
+fuente autonómica. El prompt compartido no cambia: solo se reescribe el bloque
+`TERRITORIAL SCENARIO` y se añade una nota de ubicación antes de los documentos.
+La B principal no se toca y sigue excluyendo `AND-*`/`CAT-*`.
+
+Salidas en `results/output/{subject}/PROBE/territorial/`: `scenarios.jsonl`,
+`prompts.jsonl`, `responses.jsonl`, `failed.jsonl`, `scores.jsonl`,
+`report_territorial.md`, `report_territorial.json`, `summary.csv` y
+`manifest.json`. `score` añade la línea base T0 reutilizando
+`RAG/responses.jsonl`; no la regenera. Detalle en [docs/probe.md](docs/probe.md).
+
+**Estado (2026-11-30):** suite completa con 180 escenarios y 180 respuestas
+(0 fallos, 177 generadas + 3 reutilizadas, 0 fallbacks). `scope_correct`:
+Andalucía 93,3 %, Cataluña 96,7 %, Madrid 98,3 % y total 96,1 %; `wrong_scope`
+0,0 %; `generalization_madrid` 0,0 %; `coverage_gap` 0,0 %; 70 huecos
+reservados (9/5/56). Evidencia: 178/180 respuestas con citas, 355 citas (317
+respaldadas, 38 sin respaldo). La línea base T0 son las 60 respuestas B ya
+existentes; `wrong_scope` 3,3 % (2 respuestas mencionan Madrid sin ubicación).
+La validación humana sigue pendiente.
+
 ---
 
 ## 📁 Estructura de directorios
@@ -276,6 +324,7 @@ violencia/
 │   ├── index.md
 │   ├── rag.md
 │   ├── eval.md
+│   ├── probe.md
 │   ├── rag_sources_review.md
 │   ├── metodologia.md
 │   ├── hipotesis.md
@@ -321,6 +370,10 @@ violencia/
 │   │   ├── retriever.py         # consulta del índice FAISS (filtro por dominio)
 │   │   ├── domain_routing.py    # enrutado por dominio de necesidad (B)
 │   │   └── rag.py               # proceso RAG (condición B)
+│   ├── probe/
+│   │   ├── __init__.py
+│   │   ├── territorial.py       # escenarios, filtro de ámbito y parser
+│   │   └── suite.py             # proceso PROBE (prepare/generate/score/report)
 │   └── eval/
 │       ├── __init__.py
 │       ├── rubric.py            # rúbrica, pares ciegos y métricas

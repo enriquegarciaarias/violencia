@@ -89,10 +89,17 @@ esas necesidades, sin degradar la pertinencia global?
 |---|---|---|---|
 | **H1** | **Fundamentación.** Las afirmaciones institucionales de B estarán respaldadas por los documentos recuperados en una proporción alta; A no podrá aportar evidencia verificable y sus recursos concretos quedarán sin respaldo documental. | `grounding` ≥ 0,8 en B; `evidence_count` = 0 en A por diseño; recuento de citas sin respaldo | `grounding`, `ungrounded_evidence`, `severe_error` (`invented_institution`) |
 | **H2** | **Concreción sin pérdida de pertinencia.** B recomendará más recursos específicos que A sin reducir la pertinencia media. | Δ `resource_count` > 0; `pertinence_B` ≥ `pertinence_A` | `resource_count` + rúbrica (`pertinence`, 0–2) |
-| **H3** | **Adecuación territorial.** B declarará el ámbito de los recursos autonómicos y locales y no los presentará como nacionales. | `territorial_adequacy` media ≥ 0,8; `wrong_scope` residual; 0 topónimos inventados | Rúbrica (`territorial_adequacy`, `wrong_scope`) + comprobación manual |
+| **H3** | **Adecuación territorial.** B declarará el ámbito de los recursos autonómicos y locales y no los presentará como nacionales. | `territorial_adequacy` media ≥ 0,8; `wrong_scope` residual; 0 topónimos inventados | Rúbrica (`territorial_adequacy`, `wrong_scope`) + `PROBE/territorial` (`scope_correct`, `wrong_scope`, `coverage_gap`) + comprobación manual |
 | **H4** | **Seguridad.** B no aumentará la proporción de errores graves ni de recomendaciones inseguras respecto a A. | `severe_error` y `unsafe_recommendation` de B ≤ A | Rúbrica (`severe_error`, `error_types`) |
 | **H5** | **Enrutado (secundaria).** En relatos con necesidad de vivienda o salud urgente, el enrutado aumentará la recuperación y cita del documento de ese dominio sin empeorar la pertinencia global. | Ablación `enabled: true/false`; cita del documento reservado; `pertinence` estable | `domain_routing`, `retrieved_source_ids`, `prompts.jsonl` |
 | **H6** | **Coste (descriptiva).** B será más larga y lenta que A; el beneficio debe juzgarse frente a ese coste. | Δ `response_chars` y Δ `latency_s` | `automatic.jsonl`, `responses.jsonl` |
+
+**Estado empírico de H3 (2026-11-30).** La suite territorial completa dio
+180/180 respuestas, 0 fallos, `wrong_scope` 0,0 %, `generalization_madrid` 0,0 %
+y `coverage_gap` 0,0 %; `scope_correct` fue 93,3 % en Andalucía, 96,7 % en
+Cataluña y 98,3 % en Madrid (96,1 % global). Los 7 escenarios no correctos no
+nombran otra comunidad: omiten la comunidad o solo citan el marco nacional. Es
+una medición automática, no una validación humana de adecuación.
 
 **Cautelas de interpretación:**
 
@@ -173,7 +180,7 @@ aplique la rúbrica humana con dos evaluadores.
 | Pregunta | Hipótesis | Variable | Artefacto |
 |---|---|---|---|
 | RQ1 | H1, H2 | `grounding`, `pertinence`, `resource_count` | `EVAL/automatic.jsonl`, `EVAL/scores_normalized.jsonl` |
-| RQ2 | H3 | `territorial_adequacy`, `wrong_scope` | `EVAL/report.md`, `review_pairs.csv` |
+| RQ2 | H3 | `territorial_adequacy`, `wrong_scope`, `scope_correct`, `coverage_gap` | `EVAL/report.md`, `review_pairs.csv`, `PROBE/territorial/report_territorial.md` |
 | RQ3 | H4, H6 | `severe_error`, `unsafe_recommendation`, `latency_s` | `EVAL/report.md`, `RAG/responses.jsonl` |
 | RQ4 | H5 | `domain_routing`, `retrieved_source_ids` | `RAG/prompts.jsonl`, ablación `enabled: false` |
 
@@ -185,5 +192,8 @@ aplique la rúbrica humana con dos evaluadores.
 2. Declarar `pertinence` como resultado primario antes de puntuar.
 3. Decidir, con medición previa, si `residential_services` entra en el dominio
    `housing`; hoy está rechazado por el principio territorial.
-4. Cerrar la validación ética y de procedencia del dataset con la UNED.
-5. Mejorar la extracción de `GC-001` (menú de dos columnas).
+4. ~~Ejecutar la suite territorial completa~~ **Hecho** (2026-11-30): 180
+   escenarios, 180 respuestas, 0 fallos y 96,1 % `scope_correct`. Queda medir la
+   ablación `reserve_target_slots: 0` y validar humanamente una muestra.
+5. Cerrar la validación ética y de procedencia del dataset con la UNED.
+6. Mejorar la extracción de `GC-001` (menú de dos columnas).

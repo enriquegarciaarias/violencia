@@ -336,7 +336,10 @@ minúsculas; `config_example.json` los trae completos y comentados en
 - El enrutado **no filtra por ámbito territorial**: un relato sin ubicación
   puede recibir `HEALTH-002`, que es de la Comunidad de Madrid. El bloque
   documental imprime `Ámbito: autonomous_community` y el encabezado exige
-  declararlo, así que la salvaguarda es textual, no de recuperación.
+  declararlo, así que la salvaguarda es textual, no de recuperación. La suite
+  `PROBE/territorial` cubre el caso con ubicación explícita y filtrado por
+  `geographic_scope`/`source_id`, pero es una condición separada y no cambia
+  la B principal.
 - La consulta es el relato completo (cabeza + cola), no una pregunta
   condensada. Un relato muy largo puede diluir la necesidad en el vector.
 - El `grounding` es léxico: detecta citas y paráfrasis cercanas, pero no

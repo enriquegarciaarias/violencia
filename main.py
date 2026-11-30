@@ -31,6 +31,7 @@ PROCESS_REGISTRY: dict[str, str] = {
     "INDEX": "sources.index.index.run",
     "RAG": "sources.rag.rag.run",
     "EVAL": "sources.eval.evaluate.run",
+    "PROBE": "sources.probe.suite.run",
 }
 
 

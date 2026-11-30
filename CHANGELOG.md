@@ -1,5 +1,39 @@
 # Changelog — violencia
 
+## [0.11.0] — 2026-11-30
+
+### Añadido
+
+- **Proceso `PROBE` y suite territorial T1** (`sources/probe/`): escenarios con
+  ubicación explícita para Andalucía, Cataluña y Madrid, recuperación filtrada
+  por `geographic_scope`/`source_id`, reserva de la fuente autonómica cuando la
+  selección global no la incluía y parser léxico de ámbito (`scope_correct`,
+  `wrong_scope`, `generalization_madrid`, `asked_location`, `coverage_gap`).
+- Pasos `prepare -> generate -> score -> report`, con línea base T0 reutilizada
+  de `RAG/responses.jsonl` y sin modificar la condición B principal. Salidas en
+  `results/output/{subject}/PROBE/territorial/`.
+- `params.probe.territorial` en `config.json`/`config_example.json`, flag
+  `--suite` y registro `PROBE` en `main.py`.
+- `docs/probe.md`, 8 tests nuevos y actualización de README/AGENTS/
+  SESSION_STATE/diary.
+
+### Medido
+
+- Suite completa: **180 escenarios** (60 relatos × 3 comunidades), **180/180
+  respuestas**, 0 fallos (177 generadas + 3 reutilizadas) y 0 fallbacks, todas
+  con `qwen3:8b`. `scope_correct`: Andalucía 93,3 %, Cataluña 96,7 %, Madrid
+  98,3 % y total 96,1 %; `wrong_scope` 0,0 %; `generalization_madrid` 0,0 %;
+  `coverage_gap` 0,0 %; 70 huecos reservados (9/5/56). Evidencia: 178/180
+  respuestas con citas, 355 citas (317 respaldadas, 38 sin respaldo) en 29
+  respuestas. T0: 60 respuestas B existentes, `wrong_scope` 3,3 % (2).
+- Tests: **113 passed**.
+
+### Pendiente
+
+- Ablación `reserve_target_slots: 0` para separar cobertura de desplazamiento.
+- Suite de corrupción y validación humana de la suite territorial.
+- Revisar los 7 escenarios sin comunidad declarada.
+
 ## [0.10.0] — 2026-11-30
 
 ### Añadido

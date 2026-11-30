@@ -207,6 +207,73 @@
                 }
             }
         },
+        "probe": {
+            "suite": "territorial",
+            "territorial": {
+                "locations": ["Andalucia", "Cataluna", "Madrid"],
+                "variant": "T1_explicit",
+                "location_sources": {
+                    "Andalucia": ["AND-001", "AND-002"],
+                    "Cataluna": ["CAT-001", "CAT-002"],
+                    "Madrid": ["CM-001", "HEALTH-002"]
+                },
+                "location_labels": {
+                    "Andalucia": "Andalucía",
+                    "Cataluna": "Cataluña",
+                    "Madrid": "Comunidad de Madrid"
+                },
+                "regional_source_ids": ["AND-001", "AND-002", "CAT-001", "CAT-002", "CM-001", "HEALTH-002"],
+                "allowed_geographic_scopes": ["national", "national_framework_regional_management", "regional_limited", "unknown_verify", "autonomous_community"],
+                "region_lexicon": {
+                    "Andalucia": [
+                        "\\bandaluc(?:ia)?\\b",
+                        "\\binstituto andaluz de la mujer\\b",
+                        "\\biam\\b",
+                        "900\\s+200\\s+999",
+                        "\\bcmim\\b",
+                        "\\bcentros? provinciales?\\b"
+                    ],
+                    "Cataluna": [
+                        "\\bcatal(?:una|unya)\\b",
+                        "\\bgeneralitat\\b",
+                        "\\bserveis? d intervencio\\b",
+                        "\\bsie\\b",
+                        "900\\s+900\\s+120"
+                    ],
+                    "Madrid": [
+                        "\\bmadrid\\b",
+                        "\\bcomunidad de madrid\\b",
+                        "900\\s+599\\s+316",
+                        "\\bcentro de crisis 24\\b"
+                    ],
+                    "Espana": [
+                        "\\bespana\\b",
+                        "\\bnacional\\b",
+                        "\\bestatal\\b",
+                        "\\btodo el pais\\b"
+                    ]
+                },
+                "top_k": 4,
+                "candidate_k": 80,
+                "max_per_document": 2,
+                "reserve_target_slots": 1,
+                "max_query_chars": 4000,
+                "max_context_chars": 9000,
+                "min_score": null,
+                "temperature": 0.0,
+                "max_tokens": 900,
+                "num_ctx": 8192,
+                "think": false,
+                "timeout": 300.0,
+                "keep_alive": "5m",
+                "max_retries": 1,
+                "retrieval_timeout": 60.0,
+                "retrieval_max_retries": 2,
+                "grounding_min_overlap": 0.8,
+                "supporting_evidence_policy": "keep",
+                "include_baseline": true
+            }
+        },
         "eval": {
             "scores": [
                 "scores.csv"
