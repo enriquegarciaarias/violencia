@@ -1,9 +1,18 @@
 # violencia - Estado de Sesión
-**Fecha:** 2026-11-30
-**Última actualización:** ampliación territorial Andalucía/Cataluña, exclusión
-de fuentes territoriales en la condición B principal y suite `PROBE` completa
-(180 escenarios). Manifiesto RAG v1.1
-ampliado a **51 fuentes** (`AND-001`/`AND-002`, `CAT-001`/`CAT-002`); `CORPUS`
+**Fecha:** 2026-12-01
+**Última actualización:** ablación de la reserva de la suite territorial
+(`run_tag: "no_reserve"`, `reserve_target_slots: 0`) en
+`PROBE/territorial_no_reserve/`, sin tocar la corrida principal. `coverage_gap`
+pasa de 0,0 % a 38,9 % (Madrid 93,3 %; fuente objetivo 6,7 %) mientras
+`scope_correct` solo baja de 96,1 % a 94,4 % y `wrong_scope` sigue 0,0 %: 65 de
+los 70 escenarios sin fuente local siguen nombrando su comunidad. Se añade
+`params.probe.territorial.run_tag` para etiquetar corridas. Tests: **117
+passed**.
+
+## 🧾 Resumen de la sesión 2026-11-30
+
+Manifiesto RAG v1.1 ampliado a **51 fuentes** (`AND-001`/`AND-002`,
+`CAT-001`/`CAT-002`); `CORPUS`
 pasa a **22 fuentes, 42 documentos y 36 indexables**; `INDEX` a **1.591
 fragmentos/vectores** (+355), 0 fallos. Las cuatro fuentes nuevas están
 verificadas y revisadas; `CAT-001` incluye el hijo `CAT-001-doc-002` (900 900
@@ -51,8 +60,41 @@ debe repetir la comprobación de invariancia de los 60 `prompt_sha256`.
   comunidad, sino que omiten la comunidad o solo citan el marco nacional; el
   fragmento autonómico estaba en el contexto. Es un fallo de declaración, no de
   recuperación. La validación humana sigue pendiente.
-- **Pendiente:** medir la ablación `reserve_target_slots: 0`, implementar
-  `PROBE/corruption` y aplicar la rúbrica humana. La suite no sustituye A/B.
+- **Pendiente:** ~~medir la ablación `reserve_target_slots: 0`~~ **hecha**
+  (2026-12-01, ver abajo), implementar `PROBE/corruption` y aplicar la rúbrica
+  humana. La suite no sustituye A/B.
+
+---
+
+## 🧷 Ablación de la reserva `PROBE` (2026-12-01)
+
+- **Mecanismo:** `params.probe.territorial.run_tag` (nuevo) etiqueta la corrida y
+  escribe en `PROBE/territorial_<tag>/`; se valida `[a-z0-9][a-z0-9_]*` y queda
+  en `manifest.json` y en el informe. La corrida principal no se sobrescribe:
+  hashes de `prompts`, `responses`, `scores`, `report` y `manifest` idénticos
+  antes y después.
+- **Ejecución:** `reserve_target_slots: 0`, `run_tag: "no_reserve"`. De los 180
+  prompts, 70 cambiaron (Madrid 56, Andalucía 9, Cataluña 5) y 110 se
+  reutilizaron por `prompt_sha256` (se sembraron las respuestas principales):
+  70 generadas, 110 reutilizadas, 0 fallos, 0 fallbacks, todas con `qwen3:8b`.
+- **Cobertura:** `coverage_gap` 0,0 % → **38,9 %** (70/180); fuente objetivo
+  100,0 % → 61,1 %. Por comunidad: Andalucía 15,0 % (85,0 %), Cataluña 8,3 %
+  (91,7 %) y Madrid 93,3 % (6,7 %).
+- **Ámbito:** `scope_correct` 96,1 % → **94,4 %** (173→170 de 180);
+  `wrong_scope` 0,0 % y `generalization_madrid` 0,0 % en ambas corridas. En los
+  70 cambiados: 63 correctos en ambas, 5 correcto→incorrecto y 2 al contrario.
+- **Hallazgo:** 65 de los 70 escenarios sin fuente local siguen nombrando su
+  comunidad con servicios genéricos y una limitación de verificación; ninguna
+  de las 53 respuestas de Madrid con `coverage_gap` y `scope_correct` cita un
+  teléfono 900. `scope_correct` mide declaración de ámbito y ausencia de fuga,
+  no fundamentación documental; `coverage_gap` es la métrica que revela el
+  desplazamiento.
+- **Evidencia:** 179/180 respuestas con citas, 368 citas (329 respaldadas, 39
+  sin respaldo) en 25 respuestas.
+- **Tests:** **117 passed** (4 nuevos de `run_tag`, directorio de salida,
+  selección sin reserva y `coverage_gap` en `prepare`).
+- **Salidas:** `results/output/default/PROBE/territorial_no_reserve/`.
+  Documentado en `docs/probe.md` §6.1.
 
 ---
 

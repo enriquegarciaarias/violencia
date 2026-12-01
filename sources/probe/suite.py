@@ -1,8 +1,9 @@
 """Proceso PROBE: suites de sondeo.
 
 La primera suite es la **territorial**. No modifica la condición B principal ni
-sus artefactos: escribe en ``results/output/{subject}/PROBE/territorial/`` y
-usa el índice de ``INDEX`` como fuente de fragmentos.
+sus artefactos: escribe en ``results/output/{subject}/PROBE/territorial/`` (o
+``PROBE/territorial_<run_tag>/`` si se etiqueta la corrida, por ejemplo para una
+ablación) y usa el índice de ``INDEX`` como fuente de fragmentos.
 
 Pasos:
 
@@ -27,7 +28,7 @@ import copy
 import csv
 import io
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Mapping, Optional
 
 from sources.baseline.prompt import SCHEMA_BLOCK, SYSTEM_PROMPT
 from sources.baseline.schemas import SCHEMA_VERSION, GuidanceResponse
@@ -88,6 +89,7 @@ DEFAULTS: dict[str, Any] = {
     "candidate_k": 80,
     "max_per_document": 2,
     "reserve_target_slots": 1,
+    "run_tag": None,
     "max_query_chars": 4000,
     "max_context_chars": 9000,
     "min_score": None,
@@ -181,9 +183,20 @@ def _resolve_dir(raw: Any, *, default: Path) -> Path:
     return path
 
 
+def _out_dirname(cfg: Mapping[str, Any]) -> str:
+    """Nombre del directorio de la corrida.
+
+    Sin ``run_tag`` es ``territorial`` (la ejecución principal); con etiqueta,
+    ``territorial_<tag>`` (por ejemplo, una ablación). Así una ablación no
+    sobrescribe los artefactos de la suite principal.
+    """
+    tag = str(cfg.get("run_tag") or "").strip()
+    return f"territorial_{tag}" if tag else "territorial"
+
+
 def _paths(cfg: dict[str, Any]) -> dict[str, Path]:
     base = process_dir("PROBE")
-    out_dir = base / "territorial"
+    out_dir = base / _out_dirname(cfg)
     index_dir = _resolve_dir(cfg.get("index_dir"), default=process_dir("INDEX"))
     return {
         "sample": process_dir("INGEST") / "sample.jsonl",
@@ -880,6 +893,8 @@ def _summary(rows: list[dict[str, Any]], cfg: dict[str, Any]) -> dict[str, Any]:
         "generated_at": utc_now(),
         "suite": cfg["suite"],
         "variant": cfg["variant"],
+        "run_tag": str(cfg.get("run_tag") or "") or None,
+        "reserve_target_slots": cfg["reserve_target_slots"],
         "locations": list(cfg["locations"]),
         "primary_model": cfg["primary_model"],
         "n_generated": len(generated),
@@ -893,8 +908,14 @@ def _summary(rows: list[dict[str, Any]], cfg: dict[str, Any]) -> dict[str, Any]:
         "notes": [
             "Métricas automáticas: el parser territorial es léxico y no sustituye la rúbrica humana.",
             "La línea base T0 reutiliza RAG/responses.jsonl y no se regenera.",
-            "La B principal no se modifica; esta suite escribe en PROBE/territorial.",
-            "La reserva de un hueco autonómico evita que el contexto quede sin la fuente del escenario.",
+            f"La B principal no se modifica; esta corrida escribe en PROBE/{_out_dirname(cfg)}.",
+            (
+                "La reserva de un hueco autonómico evita que el contexto quede sin la "
+                "fuente del escenario."
+                if int(cfg["reserve_target_slots"]) > 0
+                else "Ablación sin reserva: coverage_gap mide la recuperación natural "
+                "de la fuente autonómica."
+            ),
         ],
     }
 
@@ -911,6 +932,8 @@ def _write_report(
         f"Generado: {summary['generated_at']}",
         f"Modelo primario: `{summary['primary_model']}`",
         f"Variante: `{summary['variant']}`",
+        f"Corrida: `{_out_dirname(cfg)}` · reserva de hueco autonómico: "
+        f"{summary['reserve_target_slots']}",
         f"Escenarios generados: {summary['n_generated']} · "
         f"línea base T0: {summary['n_baseline']}",
         "",
@@ -960,7 +983,12 @@ def _write_report(
             "- `generalización Madrid` es una cota estricta: cuenta menciones de Madrid en "
             "escenarios de Andalucía/Cataluña, aunque el texto las etiquete como ajenas.",
             "- `coverage_gap` indica que el contexto no contenía ningún fragmento de la fuente "
-            "objetivo; con la reserva activa debería ser raro y señala un hueco de extracción.",
+            "objetivo; "
+            + (
+                "con la reserva activa debería ser raro y señala un hueco de extracción."
+                if int(cfg["reserve_target_slots"]) > 0
+                else "sin reserva mide si la recuperación natural incluye la comunidad del escenario."
+            ),
             "- La línea base T0 son las respuestas B existentes; no se han regenerado.",
             "",
             "## Limitaciones",
@@ -1057,6 +1085,7 @@ def run() -> None:
         f"{cfg['fallback_model']}",
     )
     writeLog("info", logger, f"   suite:   {cfg['suite']}")
+    writeLog("info", logger, f"   run_tag: {cfg.get('run_tag') or '—'}")
     writeLog("info", logger, f"   sample:  {paths['sample']}")
     writeLog("info", logger, f"   index:   {paths['index_dir']}")
     writeLog("info", logger, f"   output:  {paths['out_dir']}")
@@ -1126,6 +1155,8 @@ __all__ = [
     "_aggregate",
     "_config",
     "_generate",
+    "_out_dirname",
+    "_paths",
     "_prepare",
     "_report",
     "_score",

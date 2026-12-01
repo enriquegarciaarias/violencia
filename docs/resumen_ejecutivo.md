@@ -131,7 +131,10 @@ meter recursos autonómicos en relatos sin ubicación; sin ese filtro, 59 de 60
 prompts cambiaban. La suite territorial (`PROBE/territorial`) ya usa estas
 fuentes cuando el escenario declara la comunidad: **180 escenarios, 180
 respuestas, 0 fallos**, 96,1 % `scope_correct`, 0 `wrong_scope` y 0
-`coverage_gap`; la validación humana sigue pendiente.
+`coverage_gap`; la validación humana sigue pendiente. Su ablación sin reserva
+(2026-12-01, `PROBE/territorial_no_reserve`) deja `coverage_gap` en 38,9 %
+(Madrid 93,3 %) mientras `scope_correct` apenas baja a 94,4 %: la métrica mide
+declaración de ámbito, no fundamentación documental.
 
 ### 4.2 Decisiones que conviene conocer
 

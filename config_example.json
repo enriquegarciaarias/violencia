@@ -257,6 +257,7 @@
                 "candidate_k": 80,
                 "max_per_document": 2,
                 "reserve_target_slots": 1,
+                "run_tag": null,
                 "max_query_chars": 4000,
                 "max_context_chars": 9000,
                 "min_score": null,

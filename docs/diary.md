@@ -311,3 +311,27 @@ Formato: `## YYYY-MM-DD` y viñetas `- **Acción** — comando → resultado.`
   marco nacional; es un fallo de declaración, no de recuperación.
 - **Tests** — `.venv/bin/python -m pytest -q` → **113 passed** (8 nuevos de
   escenarios, encabezado, filtro, reserva y parser territorial).
+
+## 2026-12-01
+
+- **`run_tag` en `PROBE`** — `params.probe.territorial.run_tag` etiqueta la
+  corrida y escribe en `PROBE/territorial_<tag>/` sin cambiar el prompt;
+  validación `[a-z0-9][a-z0-9_]*`, registro en `manifest.json` y en el informe.
+  Evita que una ablación sobrescriba `PROBE/territorial/`.
+- **Ablación de la reserva** — `reserve_target_slots: 0` y
+  `run_tag: "no_reserve"` en `config.json` (copia previa en
+  `/tmp/opencode/config.json.pre-ablation` y restauración verificada por
+  `sha256`); `python main.py --proc PROBE --subject default --step
+  prepare|generate|score|report` → 70 prompts cambiados (Madrid 56, Andalucía 9,
+  Cataluña 5), 110 reutilizados por hash, 70 generadas, 0 fallos y 0 fallbacks.
+  `coverage_gap` 0,0 % → 38,9 % (fuente objetivo 100,0 % → 61,1 %; Madrid
+  6,7 %); `scope_correct` 96,1 % → 94,4 %; `wrong_scope` 0,0 % en ambas. 65 de
+  los 70 escenarios sin fuente local siguen nombrando su comunidad; ninguna de
+  las 53 respuestas de Madrid con gap cita un teléfono 900. Evidencia 368 citas
+  (329 respaldadas). La corrida principal conserva el `sha256` de sus artefactos.
+- **Tests** — `.venv/bin/python -m pytest -q` → **117 passed** (4 nuevos:
+  validación y ruta de `run_tag`, selección sin reserva y `coverage_gap` en
+  `prepare`).
+- **Documentación** — `docs/probe.md` §6.1, `README.md`, `CHANGELOG.md`,
+  `docs/hipotesis.md`, `docs/propuesta_implementacion.md`, `AGENTS.md` §8novies y
+  `SESSION_STATE.md` recogen la medición.

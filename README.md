@@ -300,6 +300,15 @@ respaldadas, 38 sin respaldo). La línea base T0 son las 60 respuestas B ya
 existentes; `wrong_scope` 3,3 % (2 respuestas mencionan Madrid sin ubicación).
 La validación humana sigue pendiente.
 
+**Ablación de la reserva (2026-12-01, `run_tag: "no_reserve"`):** sin reserva,
+la cobertura cae al 61,1 % (70/180 huecos; Madrid 6,7 %) pero `scope_correct`
+solo baja al 94,4 % y `wrong_scope` sigue en 0. De los 70 escenarios sin fuente
+local en el contexto, 65 siguen nombrando su comunidad con servicios genéricos
+y una limitación de verificación. La reserva era necesaria para la cobertura;
+`scope_correct` mide declaración de ámbito, no fundamentación documental. Salida
+en `results/output/{subject}/PROBE/territorial_no_reserve/`; detalle en
+[docs/probe.md](docs/probe.md) §6.1.
+
 ---
 
 ## 📁 Estructura de directorios

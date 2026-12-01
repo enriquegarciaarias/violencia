@@ -1,5 +1,36 @@
 # Changelog — violencia
 
+## [0.12.0] — 2026-12-01
+
+### Añadido
+
+- `params.probe.territorial.run_tag`: etiqueta la corrida y escribe en
+  `PROBE/territorial_<tag>/`, así una ablación o réplica no sobrescribe la suite
+  principal. Admite `[a-z0-9][a-z0-9_]*` y queda registrado en `manifest.json` y
+  en el informe.
+- Tests: validación de `run_tag`, nombre del directorio de salida, selección sin
+  reserva y `coverage_gap` en `prepare`; total **117 passed**.
+
+### Medido
+
+- **Ablación `reserve_target_slots: 0`** (`run_tag: "no_reserve"`): 70 prompts
+  cambiados (Madrid 56, Andalucía 9, Cataluña 5) y 110 reutilizados por
+  `prompt_sha256`; 70 generadas, 0 fallos, 0 fallbacks. `coverage_gap` sube de
+  0,0 % a **38,9 %** (fuente objetivo 100,0 % → 61,1 %; Madrid 6,7 %), pero
+  `scope_correct` solo baja de 96,1 % a **94,4 %** y `wrong_scope` sigue 0,0 %.
+  De los 70 escenarios sin fuente local, **65 siguen nombrando su comunidad**
+  con servicios genéricos y una limitación de verificación. Evidencia: 368 citas
+  (329 respaldadas, 39 sin respaldo).
+- La corrida principal no se toca: `sha256` de `prompts`, `responses`,
+  `scores`, `report` y `manifest` idénticos antes y después.
+
+### Cambiado
+
+- `docs/probe.md` §6.1 documenta la ablación y matiza `scope_correct` como
+  métrica de declaración de ámbito y ausencia de fuga, no de fundamentación
+  documental; `README`, `docs/hipotesis.md` y
+  `docs/propuesta_implementacion.md` recogen la medición.
+
 ## [0.11.0] — 2026-11-30
 
 ### Añadido

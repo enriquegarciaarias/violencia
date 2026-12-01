@@ -55,7 +55,9 @@ sobre el patrón común heredado de **PSRI** y **SLIP**. Proporciona:
   pareado; rúbrica humana pendiente) y `PROBE` (suite territorial T1 con
   Andalucía, Cataluña y Madrid; recuperación filtrada, reserva de fuente
   autonómica y línea base T0; 180/180 respuestas, 0 fallos, 0 generalización a
-  Madrid y 96,1 % `scope_correct`) implementados y ejecutados. La ampliación territorial
+  Madrid y 96,1 % `scope_correct`; la ablación sin reserva, 2026-12-01, baja la
+  cobertura al 61,1 % pero mantiene `scope_correct` en 94,4 %) implementados y
+  ejecutados. La ampliación territorial
   añade `AND-001`/`AND-002` y `CAT-001`/`CAT-002`; no altera la B principal
   (60/60 `prompt_sha256` idénticos) porque las fuentes territoriales quedan
   para la suite territorial.
@@ -290,6 +292,7 @@ La suite territorial se configura en `params.probe.territorial`:
   "top_k": 4,
   "max_per_document": 2,
   "reserve_target_slots": 1,
+  "run_tag": null,
   "include_baseline": true
 }
 ```
@@ -297,7 +300,9 @@ La suite territorial se configura en `params.probe.territorial`:
 La recuperación conserva los ámbitos nacionales y solo las fuentes de la
 comunidad del escenario; las fuentes autonómicas de otras comunidades se
 excluyen. Si la selección global no incluía la comunidad, se reserva un hueco.
-`region_lexicon` permite ajustar el parser léxico. Ver `docs/probe.md`.
+`run_tag` etiqueta la corrida y escribe en `PROBE/territorial_<tag>/` (ablaciones
+y réplicas sin sobrescribir la principal). `region_lexicon` permite ajustar el
+parser léxico. Ver `docs/probe.md`.
 
 ---
 
@@ -1349,9 +1354,8 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
   nacionales y `max_per_document=1` seleccionaba la fuente objetivo antes de
   tiempo; se corrigió el fixture, no el código.
 - La reserva de un hueco es una decisión de la suite, no de B: garantiza que el
-  modelo vea la fuente de su comunidad, pero impide medir el desplazamiento
-  puro. Se documenta como decisión y queda como ablación pendiente
-  (`reserve_target_slots: 0`).
+  modelo vea la fuente de su comunidad. La ablación `reserve_target_slots: 0`
+  (§8novies) confirma que era necesaria para la cobertura.
 - El parser es léxico y no distingue una recomendación errónea de una mención
   comparativa; `generalization_madrid` es una cota estricta. La validación
   humana sigue pendiente.
@@ -1374,8 +1378,8 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
 
 ### Próximos pasos
 
-1. Medir la ablación `reserve_target_slots: 0` para separar cobertura de
-   desplazamiento.
+1. ~~Medir la ablación `reserve_target_slots: 0`~~ **Hecho** (2026-12-01,
+   §8novies): cobertura 61,1 % sin reserva y `scope_correct` 94,4 %.
 2. Implementar la suite de corrupción (`PROBE/corruption`) y conectar
    `out_of_scope` con T3.
 3. Aplicar la rúbrica humana de `EVAL` y, si se decide, una validación humana
@@ -1389,7 +1393,7 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
   `qwen2.5:7b`, `llama3.1:8b`, `mxbai-embed-large`; RTX 4060 Ti 8 GB.
 - Comandos:
   - `source .venv/bin/activate`
-  - `.venv/bin/python -m pytest -q` → 113 passed
+  - `.venv/bin/python -m pytest -q` → 117 passed
   - `python main.py --proc PROBE --subject default --dry-run` → 180
     escenarios
   - `python main.py --proc PROBE --subject default --step generate` →
@@ -1399,6 +1403,82 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
 - No borrar
   `results/output/default/BASELINE/frozen/A_no_rag_v2_20261126/` ni
   `results/output/default/PROBE/territorial/` durante la revisión.
+
+---
+
+## 8novies. Ablación de la reserva en PROBE (2026-12-01)
+
+### Qué salió bien
+
+- **`run_tag` en `params.probe.territorial`.** Etiqueta la corrida y escribe en
+  `PROBE/territorial_<tag>/` sin cambiar el prompt; valida
+  `[a-z0-9][a-z0-9_]*` y queda en `manifest.json` y en el informe. Así una
+  ablación no sobrescribe la corrida principal (hashes verificados antes y
+  después).
+- **Ablación medida:** `reserve_target_slots: 0`, `run_tag: "no_reserve"`.
+  70 prompts cambiados (Madrid 56, Andalucía 9, Cataluña 5) y 110 reutilizados
+  por `prompt_sha256`; 70 generadas, 110 reutilizadas, 0 fallos, 0 fallbacks,
+  todas con `qwen3:8b`.
+- **Cobertura:** `coverage_gap` 0,0 % → **38,9 %** (70/180); fuente objetivo
+  100,0 % → 61,1 %. Por comunidad: Andalucía 15,0 % (85,0 %), Cataluña 8,3 %
+  (91,7 %) y Madrid 93,3 % (6,7 %).
+- **Ámbito:** `scope_correct` 96,1 % → **94,4 %** (173→170 de 180);
+  `wrong_scope` 0,0 % y `generalization_madrid` 0,0 % en ambas corridas. En los
+  70 cambiados: 63 correctos en ambas, 5 correcto→incorrecto y 2 al contrario.
+- **Hallazgo:** 65 de los 70 escenarios sin fuente local siguen nombrando su
+  comunidad con servicios genéricos y una limitación de verificación; ninguna
+  de las 53 respuestas de Madrid con `coverage_gap` y `scope_correct` cita un
+  teléfono 900. `scope_correct` mide declaración de ámbito y ausencia de fuga,
+  no fundamentación documental; el desplazamiento lo revela `coverage_gap`.
+- Evidencia: 179/180 respuestas con citas, 368 citas (329 respaldadas, 39 sin
+  respaldo) en 25 respuestas.
+- Tests: **117 passed** (4 nuevos: validación y ruta de `run_tag`, selección sin
+  reserva y `coverage_gap` en `prepare`).
+
+### Qué falló o requirió corrección
+
+- Ejecutar la ablación exige cambiar `reserve_target_slots` en `config.json`
+  (gitignorado) porque no hay override por CLI; se hizo con copia previa y
+  restauración automática verificada por `sha256`. Una corrida abortada puede
+  dejar la clave en 0: comprobar el valor antes de reanudar.
+- `scope_correct` no distingue contexto con y sin documento local: el 96,1 % de
+  la corrida principal no prueba que el modelo usara la fuente autonómica. Hay
+  que matizarlo en el artículo y apoyarse en `coverage_gap`, citas y validación
+  humana.
+- La ablación no regenera los 110 prompts idénticos (se siembran las respuestas
+  principales y se reutilizan por hash): controla el ruido de muestreo, pero el
+  manifiesto registra 70 generadas + 110 reutilizadas, no 180 generadas.
+
+### Estructura, configuración y flujos
+
+- `sources/probe/territorial.py`: `run_tag` en `ensure_config` y validación.
+- `sources/probe/suite.py`: `_out_dirname(cfg)`, `_paths` con tag, `run_tag` en
+  el manifiesto y el informe, notas y lecturas condicionadas a la reserva.
+- `config_example.json`, `docs/probe.md` (§2, §4, §5 y §6.1), `README.md`,
+  `docs/hipotesis.md`, `docs/propuesta_implementacion.md` y `CHANGELOG.md`.
+- Salidas: `results/output/default/PROBE/territorial_no_reserve/` (gitignorado);
+  la corrida principal `PROBE/territorial/` queda intacta.
+
+### Próximos pasos
+
+1. Suite de corrupción (`PROBE/corruption`) y conexión de `out_of_scope` con T3.
+2. Rúbrica humana de `EVAL` y, si se decide, validación humana de una muestra
+   territorial (la ablación ya mostró el límite del parser léxico).
+3. Revisar los 5 escenarios correcto→incorrecto de la ablación y los 7 sin
+   comunidad declarada de la corrida principal.
+
+### Estado para reanudar
+
+- Entorno: `.venv` (Python 3.12.15); Ollama 0.30.7; `qwen3:8b`,
+  `qwen2.5:7b`, `llama3.1:8b`, `mxbai-embed-large`; RTX 4060 Ti 8 GB.
+- Comandos:
+  - `source .venv/bin/activate`
+  - `.venv/bin/python -m pytest -q` → 117 passed
+  - `python main.py --proc PROBE --subject default --dry-run` → 180 escenarios
+    en `territorial` (sin etiqueta)
+- No borrar `results/output/default/PROBE/territorial/` ni
+  `results/output/default/PROBE/territorial_no_reserve/` (ablación archivada
+  localmente).
 
 ---
 
@@ -1570,3 +1650,12 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
     180/180 respuestas, 0 fallos, 0 `wrong_scope`, 0 `generalization_madrid`,
     0 `coverage_gap` y 96,1 % `scope_correct`; 70 reservas. No modifica la B
     principal. Detalle en `docs/probe.md`.
+
+20. **Ablación de la reserva `PROBE`** (2026-12-01): `run_tag: "no_reserve"` y
+    `reserve_target_slots: 0` en `PROBE/territorial_no_reserve/` sin tocar la
+    corrida principal. `coverage_gap` 38,9 % (Madrid 93,3 %; fuente objetivo
+    6,7 %) pero `scope_correct` solo 96,1 % → 94,4 % y `wrong_scope` 0,0 %; 65
+    de los 70 escenarios sin fuente local siguen nombrando su comunidad. La
+    reserva era necesaria para la cobertura y `scope_correct` mide declaración
+    de ámbito, no fundamentación documental. Detalle en `docs/probe.md` §6.1 y
+    `AGENTS.md` §8novies.

@@ -117,6 +117,7 @@ def ensure_config(raw: Mapping[str, Any] | None) -> dict[str, Any]:
         "candidate_k": int(source.get("candidate_k") or 80),
         "max_per_document": source.get("max_per_document", 2),
         "reserve_target_slots": int(source.get("reserve_target_slots", 1)),
+        "run_tag": str(source.get("run_tag") or "").strip(),
         "max_query_chars": int(source.get("max_query_chars") or 4000),
         "max_context_chars": int(source.get("max_context_chars") or 9000),
         "min_score": source.get("min_score"),
@@ -167,6 +168,10 @@ def ensure_config(raw: Mapping[str, Any] | None) -> dict[str, Any]:
             raise ValueError("max_per_document debe ser > 0 o null.")
     if cfg["reserve_target_slots"] < 0:
         raise ValueError("reserve_target_slots debe ser >= 0.")
+    if cfg["run_tag"] and not re.fullmatch(r"[a-z0-9][a-z0-9_]*", cfg["run_tag"]):
+        raise ValueError(
+            "run_tag solo admite minúsculas, dígitos y '_' (p. ej. 'no_reserve')."
+        )
     if cfg["max_query_chars"] <= 0 or cfg["max_context_chars"] <= 0:
         raise ValueError("max_query_chars y max_context_chars deben ser > 0.")
     if not 0.0 <= cfg["grounding_min_overlap"] <= 1.0:

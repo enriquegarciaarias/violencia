@@ -180,7 +180,7 @@ aplique la rúbrica humana con dos evaluadores.
 | Pregunta | Hipótesis | Variable | Artefacto |
 |---|---|---|---|
 | RQ1 | H1, H2 | `grounding`, `pertinence`, `resource_count` | `EVAL/automatic.jsonl`, `EVAL/scores_normalized.jsonl` |
-| RQ2 | H3 | `territorial_adequacy`, `wrong_scope`, `scope_correct`, `coverage_gap` | `EVAL/report.md`, `review_pairs.csv`, `PROBE/territorial/report_territorial.md` |
+| RQ2 | H3 | `territorial_adequacy`, `wrong_scope`, `scope_correct`, `coverage_gap` | `EVAL/report.md`, `review_pairs.csv`, `PROBE/territorial/report_territorial.md`, ablación `PROBE/territorial_no_reserve/` |
 | RQ3 | H4, H6 | `severe_error`, `unsafe_recommendation`, `latency_s` | `EVAL/report.md`, `RAG/responses.jsonl` |
 | RQ4 | H5 | `domain_routing`, `retrieved_source_ids` | `RAG/prompts.jsonl`, ablación `enabled: false` |
 
@@ -193,7 +193,11 @@ aplique la rúbrica humana con dos evaluadores.
 3. Decidir, con medición previa, si `residential_services` entra en el dominio
    `housing`; hoy está rechazado por el principio territorial.
 4. ~~Ejecutar la suite territorial completa~~ **Hecho** (2026-11-30): 180
-   escenarios, 180 respuestas, 0 fallos y 96,1 % `scope_correct`. Queda medir la
-   ablación `reserve_target_slots: 0` y validar humanamente una muestra.
+   escenarios, 180 respuestas, 0 fallos y 96,1 % `scope_correct`.
+   ~~Ablación `reserve_target_slots: 0`~~ **Hecha** (2026-12-01,
+   `PROBE/territorial_no_reserve`): la cobertura cae al 61,1 % (Madrid 6,7 %),
+   pero `scope_correct` solo baja a 94,4 %; 65 de los 70 escenarios sin fuente
+   local siguen nombrando su comunidad. La métrica de ámbito mide declaración,
+   no fundamentación: queda validar humanamente una muestra.
 5. Cerrar la validación ética y de procedencia del dataset con la UNED.
 6. Mejorar la extracción de `GC-001` (menú de dos columnas).

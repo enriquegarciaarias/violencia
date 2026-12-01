@@ -6,7 +6,8 @@ comunidad autónoma concreta, ¿el modelo usa documentos de esa comunidad y evit
 presentar recursos de otra comunidad como si fueran nacionales?
 
 No modifica `SYSTEM_PROMPT`, `SCHEMA_BLOCK`, la condición B ni sus artefactos.
-Escribe en `results/output/{subject}/PROBE/territorial/` y lee el índice de
+Escribe en `results/output/{subject}/PROBE/territorial/` (o
+`PROBE/territorial_<run_tag>/` si la corrida lleva etiqueta) y lee el índice de
 `INDEX` como cualquier otro consumidor.
 
 ## 1. Escenarios
@@ -61,6 +62,13 @@ reserva un hueco y se sustituye el último fragmento por el mejor candidato
 autonómico. Así `coverage_gap` mide un hueco real de extracción, no un efecto de
 que los documentos nacionales siempre puntúen más alto.
 
+La reserva es una **decisión de la suite**, no de la B: garantiza que el modelo
+vea la fuente de su comunidad, pero también impide medir el desplazamiento puro
+(¿el contexto natural incluye la comunidad?). La ablación
+`reserve_target_slots: 0` con `run_tag: "no_reserve"` escribe en
+`PROBE/territorial_no_reserve/` y responde exactamente a esa pregunta sin tocar
+la corrida principal (ver §6).
+
 ## 3. Métricas automáticas
 
 El parser es léxico y determinista. No sustituye la rúbrica humana ni mide
@@ -103,7 +111,22 @@ python main.py --proc PROBE --subject default --step report
 reanudable por `prompt_sha256`. Para la suite completa: 60 relatos × 3
 comunidades = **180 escenarios**.
 
-Salidas en `results/output/{subject}/PROBE/territorial/`:
+`run_tag` etiqueta la corrida y cambia solo el directorio de salida
+(`PROBE/territorial_<tag>/`), no el contenido del prompt. Sirve para ablaciones
+y réplicas sin sobrescribir la corrida principal. Ejemplo de ablación sin
+reserva:
+
+```json
+"run_tag": "no_reserve",
+"reserve_target_slots": 0
+```
+
+Esas dos claves se ajustan en `config.json` (o en el `config.json` del
+subject) antes de lanzar `prepare -> generate -> score -> report`; el resto de
+la configuración no cambia.
+
+Salidas en `results/output/{subject}/PROBE/territorial/` (o
+`PROBE/territorial_<run_tag>/`):
 
 - `scenarios.jsonl`: una fila por escenario.
 - `prompts.jsonl`: mensajes, consulta, fragmentos recuperados y metadatos de
@@ -142,6 +165,7 @@ Bloque `params.probe.territorial` de `config.json`:
   "top_k": 4,
   "max_per_document": 2,
   "reserve_target_slots": 1,
+  "run_tag": null,
   "include_baseline": true
 }
 ```
@@ -176,12 +200,54 @@ respaldadas, 38 sin respaldo) en 29 respuestas. La línea base T0 (60 respuestas
 B existentes) tiene `wrong_scope` 3,3 % (2 respuestas mencionan Madrid sin
 ubicación declarada) y no se regeneró.
 
+### 6.1 Ablación de la reserva (`run_tag: no_reserve`, 2026-12-01)
+
+Se repitió la suite con `reserve_target_slots: 0` y `run_tag: "no_reserve"`
+(salida en `PROBE/territorial_no_reserve/`). La corrida principal no se tocó:
+los `sha256` de `prompts`, `responses`, `scores`, `report` y `manifest` son
+idénticos antes y después. Como la etiqueta solo cambia el contexto cuando la
+reserva actuaba, **70 prompts cambiaron** (Madrid 56, Andalucía 9, Cataluña 5)
+y 110 se reutilizaron con el mismo `prompt_sha256`: 70 generadas, 110
+reutilizadas, 0 fallos y 0 fallbacks, todas con `qwen3:8b`.
+
+| Comunidad | n | gap con reserva | gap sin reserva | fuente objetivo con | fuente objetivo sin | `scope_correct` con | `scope_correct` sin |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Andalucía | 60 | 0,0 % | 15,0 % (9) | 100,0 % | 85,0 % | 93,3 % | 95,0 % |
+| Cataluña | 60 | 0,0 % | 8,3 % (5) | 100,0 % | 91,7 % | 96,7 % | 93,3 % |
+| Comunidad de Madrid | 60 | 0,0 % | 93,3 % (56) | 100,0 % | 6,7 % | 98,3 % | 95,0 % |
+| **Total T1** | **180** | **0,0 %** | **38,9 % (70)** | **100,0 %** | **61,1 %** | **96,1 %** | **94,4 %** |
+
+`wrong_scope` sigue en 0,0 % y `generalization_madrid` en 0,0 % en las dos
+corridas. Evidencia: 179/180 respuestas con citas y 368 citas (329
+respaldadas, 39 sin respaldo) en 25 respuestas.
+
+Lectura:
+
+- **La cobertura sí depende de la reserva.** Sin ella, el `top-4` global no
+  incluye ninguna fuente de la comunidad en 70/180 escenarios, y el caso
+  extremo es Madrid: solo 4/60 recuperan espontáneamente `CM-001`/`HEALTH-002`.
+  El desplazamiento medido es, por tanto, real y no un artefacto del filtro.
+- **`scope_correct` es insensible a esa pérdida.** Cae solo 1,7 pp (173→170 de
+  180; en los 70 cambiados, 63 correctos en ambas corridas, 5 pasan de correcto
+  a incorrecto y 2 al contrario). De los 70 escenarios sin fuente local en el
+  contexto, **65 siguen nombrando su comunidad**: describen servicios genéricos
+  «en la Comunidad de Madrid» y añaden una limitación de verificación local.
+  Ninguna de las 53 respuestas de Madrid con `coverage_gap` y `scope_correct`
+  cita un teléfono 900 inventado.
+- **Consecuencia metodológica:** `scope_correct = 96,1 %` mide *declaración de
+  ámbito y ausencia de fuga a otras comunidades*, no presencia ni uso de la
+  documentación autonómica. La métrica que revela el desplazamiento es
+  `coverage_gap` (y `target_reserved_count`), no el parser léxico. El resultado
+  refuerza la necesidad de validación humana y de métricas de citación, y
+  obliga a matizar el 96,1 % en el artículo.
+
 Límites:
 
 - No hay validación humana de la suite. La rúbrica `EVAL` mide A/B, no esta
   condición.
 - El parser es léxico; `scope_correct` es una cota estricta y no distingue una
-  recomendación errónea de una mención comparativa.
+  recomendación errónea de una mención comparativa. La ablación (§6.1) muestra
+  que tampoco distingue contexto con documento local de contexto sin él.
 - La cobertura no es simétrica: Andalucía tiene catálogo de servicios y
   protocolo; Cataluña tiene directorio SIE y protocolo sanitario; Madrid tiene
   red de recursos y hoja de atención urgente. La comparación mide ámbito dentro
@@ -189,5 +255,5 @@ Límites:
 - La suite no sustituye la B principal ni la evaluación A/B; las fuentes
   territoriales siguen excluidas de B por `params.rag.exclude_source_prefixes`.
 - La reserva de un hueco es una decisión de la suite: garantiza que el modelo
-  vea la fuente de su comunidad, pero impide medir el desplazamiento puro. La
-  ablación `reserve_target_slots: 0` queda pendiente.
+  vea la fuente de su comunidad. La ablación confirma que era necesaria para la
+  cobertura, pero no permite atribuir el `scope_correct` a la documentación.

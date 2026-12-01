@@ -242,3 +242,67 @@ def test_ensure_config_rejects_unknown_variant():
         assert "variant" in str(exc)
     else:  # pragma: no cover
         raise AssertionError("Se esperaba ValueError")
+
+
+def test_ensure_config_validates_run_tag():
+    assert territorial.ensure_config({"run_tag": "no_reserve"})["run_tag"] == "no_reserve"
+    assert territorial.ensure_config({})["run_tag"] == ""
+    try:
+        territorial.ensure_config({"run_tag": "No Reserve"})
+    except ValueError as exc:
+        assert "run_tag" in str(exc)
+    else:  # pragma: no cover
+        raise AssertionError("Se esperaba ValueError")
+
+
+def test_out_dirname_uses_run_tag():
+    from sources.probe.suite import _out_dirname
+
+    assert _out_dirname({"run_tag": None}) == "territorial"
+    assert _out_dirname({"run_tag": ""}) == "territorial"
+    assert _out_dirname({"run_tag": "no_reserve"}) == "territorial_no_reserve"
+
+
+def test_select_without_reserve_keeps_global_selection():
+    candidates = [
+        _chunk("nat#1", "BOE-001", "national", "norma", score=0.9),
+        _chunk("nat#2", "BOE-002", "national", "norma 2", score=0.8),
+        _chunk("and#1", "AND-001", "autonomous_community", "recurso andaluz", score=0.1),
+    ]
+    selected, meta = territorial.select_with_target(
+        candidates,
+        ["AND-001"],
+        top_k=2,
+        max_per_document=1,
+        reserve_target_slots=0,
+    )
+    assert [row["source_id"] for row in selected] == ["BOE-001", "BOE-002"]
+    assert meta["target_reserved"] == []
+    assert meta["target_selected"] is False
+
+
+def test_prepare_without_reserve_reports_coverage_gap(tmp_path):
+    cfg = _cfg(reserve_target_slots=0)
+    posts = _posts(1)
+    paths = _paths(tmp_path, posts)
+    chunks = [
+        _chunk("nat#1", "BOE-001", "national", "norma estatal", score=0.9),
+        _chunk("nat#2", "BOE-002", "national", "norma estatal 2", score=0.8),
+        _chunk("and#1", "AND-001", "autonomous_community", "recurso andaluz", score=0.1),
+    ]
+    manifest = {}
+    _prepare(
+        paths,
+        cfg,
+        manifest,
+        force=True,
+        limit=None,
+        retriever=_FakeRetriever(chunks),
+    )
+    prompts = [
+        json.loads(line) for line in paths["prompts"].read_text(encoding="utf-8").splitlines()
+    ]
+    andalucia = next(row for row in prompts if row["location"] == "Andalucia")
+    assert andalucia["retrieval"]["target_reserved"] == []
+    assert andalucia["retrieval"]["coverage_gap"] is True
+    assert "AND-001" not in {row["source_id"] for row in andalucia["retrieved"]}

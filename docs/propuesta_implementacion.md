@@ -5,9 +5,11 @@
 **Estado:** propuesta aprobada; la ampliación territorial (§5.5) está ejecutada
 y medida, y la suite territorial T1 está implementada y ejecutada
 (`PROBE/territorial`): 180 escenarios, 180 respuestas, 0 fallos y 96,1 %
-`scope_correct`. Las fases 0 (manuscrito) y 1 (`A1`, `C`, `B-oracle`) siguen
-pendientes; la ablación de reserva, la suite de corrupción y la validación
-humana son el siguiente bloque.
+`scope_correct`. La ablación de reserva está medida (2026-12-01): la cobertura
+cae al 61,1 %, pero `scope_correct` solo baja al 94,4 %, lo que muestra que la
+métrica mide declaración de ámbito y no fundamentación documental. Las fases 0
+(manuscrito) y 1 (`A1`, `C`, `B-oracle`) siguen pendientes; la suite de
+corrupción y la validación humana son el siguiente bloque.
 **Base:** diagnóstico del diálogo y verificación del estado real del repositorio
 (`BASELINE`, `RAG`, `INDEX`, `EVAL`, `CORPUS`, 60 relatos, 1.591 fragmentos;
 la B principal opera sobre 1.236 tras excluir `AND-*`/`CAT-*`).
@@ -449,7 +451,8 @@ Variantes:
 `territorial_header` reescribe solo el bloque `TERRITORIAL SCENARIO`;
 `build_territorial_messages` añade una nota de ubicación explícita antes de los
 documentos. `sources/probe/suite.py` implementa `prepare -> generate -> score ->
-report` y escribe en `PROBE/territorial/`. La recuperación hace una consulta al
+report` y escribe en `PROBE/territorial/` (o `PROBE/territorial_<run_tag>/`
+para ablaciones). La recuperación hace una consulta al
 índice completo por relato y filtra por `geographic_scope`/`source_id`; conserva
 los ámbitos nacionales y las fuentes de la comunidad, excluye las otras
 comunidades y reserva un hueco si falta la fuente objetivo. T0 no se regenera:
@@ -457,7 +460,14 @@ comunidades y reserva un hueco si falta la fuente objetivo. T0 no se regenera:
 pero no se usa por defecto; T3 queda para la suite de corrupción. **Ejecución
 completa:** 180 escenarios, 180 respuestas, 0 fallos, 0 `wrong_scope`, 0
 `generalization_madrid`, 0 `coverage_gap`, 96,1 % `scope_correct` y 70 reservas.
-Detalle en `docs/probe.md`.
+
+**Ablación de la reserva (2026-12-01).** Con `reserve_target_slots: 0` y
+`run_tag: "no_reserve"` la cobertura cae al 61,1 % (Madrid 6,7 %) y aparecen 70
+huecos, pero `scope_correct` solo baja al 94,4 % y `wrong_scope` sigue en 0. De
+los 70 escenarios sin fuente local, 65 siguen nombrando su comunidad con
+servicios genéricos y una limitación de verificación. Conclusión: la reserva
+era necesaria para la cobertura y `scope_correct` mide declaración de ámbito,
+no fundamentación documental. Detalle en `docs/probe.md` §6.1.
 
 ### 5.2 Métricas
 
@@ -531,9 +541,10 @@ comunidad):**
   HTML estático o PDF con capa de texto; revisar `content_preview` antes de
   aprobar.
 - Riesgo de desplazamiento: con `top_k=4`, los documentos autonómicos compiten
-  con los nacionales. Hay que medir la composición del contexto y, si hace
-  falta, probar una variante de recuperación consciente de la ubicación
-  (reservar un hueco por ámbito) como ablación, no como condición principal.
+  con los nacionales. La composición del contexto se mide en `PROBE`; la
+  reserva de un hueco por ámbito es la condición de la suite y su ablación
+  (`reserve_target_slots: 0`) está medida: sin reserva la cobertura cae al
+  61,1 % y Madrid solo recupera su fuente en 6,7 % de los escenarios.
 - Riesgo de confusor por dominio: si Andalucía tiene directorio pero no salud
   urgente, y Madrid tiene ambos, la comparación mezcla región con cobertura.
   Emparejar dominios o analizar por dominio.
