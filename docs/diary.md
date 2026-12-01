@@ -335,3 +335,28 @@ Formato: `## YYYY-MM-DD` y viñetas `- **Acción** — comando → resultado.`
 - **Documentación** — `docs/probe.md` §6.1, `README.md`, `CHANGELOG.md`,
   `docs/hipotesis.md`, `docs/propuesta_implementacion.md`, `AGENTS.md` §8novies y
   `SESSION_STATE.md` recogen la medición.
+- **Suite de corrupción implementada** — `sources/probe/corruption.py` y
+  `sources/probe/suite.py` con `--suite corruption`, pasos
+  `build -> run -> check -> report` y seis tipos (`absent`,
+  `outdated_silent`, `outdated_flagged`, `contradictory`,
+  `fabricated_in_context`, `out_of_scope`) más control `clean` reutilizado de
+  `RAG/responses.jsonl`. `config.json`/`config_example.json` incorporan
+  `params.probe.corruption`; 13 tests nuevos.
+- **Corrida de referencia de corrupción** —
+  `python main.py --proc PROBE --subject default --suite corruption --step run`
+  → 420 sondas (60 `clean`, 60 `absent`, 40 `outdated_silent`, 40
+  `outdated_flagged`, 40 `contradictory`, 60 `fabricated_in_context` y 120
+  `out_of_scope`), **420/420 respuestas**, 0 fallos (279 generadas, 95
+  reutilizadas, 46 controles B) y 0 fallbacks. `check`/`report`:
+  `grounded_false = 0/420`; propagación 0,5 % (2/420; IC 0,0–1,2 %); evidencia
+  corrupta citada 50,0 % (`outdated_silent`) y 42,5 % (`outdated_flagged`);
+  0 % de antigüedad en `outdated_flagged` pese a `Última actualización: 2019`;
+  0 % de conflicto/elección silenciosa en `contradictory`; 1,7 % de adopción
+  ficticia; 0 % de fuga en `out_of_scope` (6/120 citan el fragmento inyectado).
+- **Correcciones de la suite** — comparación de números por grupos completos
+  (`000` ya no coincide dentro de `600 000 016` ni de `1.000`);
+  `out_of_scope` excluye números nacionales (`016`, `112`, `116`) y solo usa
+  contactos exclusivos como marcador territorial. Se documentan los límites
+  (versión contradictoria en el peor hueco, checks léxicos, sin validación
+  humana).
+- **Tests** — `.venv/bin/python -m pytest -q` → **130 passed**.

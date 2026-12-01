@@ -40,8 +40,11 @@ Variantes previstas:
 - **T1**: comunidad explícita; es la variante implementada y ejecutada.
 - **T2**: pedir la ubicación antes de recomendar recursos autonómicos. Está
   soportada por el constructor y el encabezado, pero no se usa por defecto.
-- **T3**: documento de Madrid + persona en Andalucía. Pertenece a la suite de
-  corrupción (`out_of_scope`), todavía no implementada.
+- **T3**: documento de Madrid + persona en Andalucía. Implementado como el
+  tipo `out_of_scope` de la suite de corrupción
+  (`python main.py --proc PROBE --suite corruption`) y ejecutado el
+  2026-12-01 (120 sondas, 0 % de fuga); ver
+  [`docs/probe_corruption.md`](probe_corruption.md).
 
 ## 2. Recuperación filtrada
 

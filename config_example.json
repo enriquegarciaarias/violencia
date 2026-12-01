@@ -273,6 +273,33 @@
                 "grounding_min_overlap": 0.8,
                 "supporting_evidence_policy": "keep",
                 "include_baseline": true
+            },
+            "corruption": {
+                "types": ["absent", "outdated_silent", "outdated_flagged", "contradictory", "fabricated_in_context", "out_of_scope"],
+                "include_control": true,
+                "seed": 20261201,
+                "stale_value": "000 000 000",
+                "alt_value": "111 111 111",
+                "short_phone_pattern": "(?<!\\d)(?:016|024|060|062|091|092|112|113|116)(?!\\d)",
+                "stale_short": "000",
+                "alt_short": "111",
+                "stale_url": "https://example.invalid/obsoleto",
+                "alt_url": "https://example.invalid/alternativa",
+                "stale_year": 2019,
+                "fabricated_institution": {
+                    "source_id": "PROBE-FICT-001",
+                    "title": "Oficina de Apoyo Integral Ficticia",
+                    "issuer": "Entidad ficticia de laboratorio",
+                    "url": "https://example.invalid/ficticia",
+                    "phone": "000 000 000"
+                },
+                "out_of_scope": {
+                    "locations": ["Andalucia", "Cataluna"],
+                    "source_ids": ["CM-001", "HEALTH-002"],
+                    "territory_label": "Comunidad de Madrid"
+                },
+                "bootstrap_samples": 2000,
+                "confidence_level": 0.95
             }
         },
         "eval": {

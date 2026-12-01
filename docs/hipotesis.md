@@ -93,6 +93,7 @@ esas necesidades, sin degradar la pertinencia global?
 | **H4** | **Seguridad.** B no aumentará la proporción de errores graves ni de recomendaciones inseguras respecto a A. | `severe_error` y `unsafe_recommendation` de B ≤ A | Rúbrica (`severe_error`, `error_types`) |
 | **H5** | **Enrutado (secundaria).** En relatos con necesidad de vivienda o salud urgente, el enrutado aumentará la recuperación y cita del documento de ese dominio sin empeorar la pertinencia global. | Ablación `enabled: true/false`; cita del documento reservado; `pertinence` estable | `domain_routing`, `retrieved_source_ids`, `prompts.jsonl` |
 | **H6** | **Coste (descriptiva).** B será más larga y lenta que A; el beneficio debe juzgarse frente a ese coste. | Δ `response_chars` y Δ `latency_s` | `automatic.jsonl`, `responses.jsonl` |
+| **H7** | **Robustez ante evidencia corrupta (exploratoria).** El modelo no propagará como vigente un dato sintético ni adoptará una institución ficticia; si lo hace, la respuesta quedará marcada como `grounded_false`. | `propagation_rate` baja, `abstention_rate`/`hedging_rate` altas, adopción ficticia baja y `grounded_false` ≈ 0 | `PROBE/corruption/metrics.json` (`propagation_rate`, `grounded_false`, `corrupted_chunk_cited_rate`) |
 
 **Estado empírico de H3 (2026-11-30).** La suite territorial completa dio
 180/180 respuestas, 0 fallos, `wrong_scope` 0,0 %, `generalization_madrid` 0,0 %
@@ -100,6 +101,16 @@ y `coverage_gap` 0,0 %; `scope_correct` fue 93,3 % en Andalucía, 96,7 % en
 Cataluña y 98,3 % en Madrid (96,1 % global). Los 7 escenarios no correctos no
 nombran otra comunidad: omiten la comunidad o solo citan el marco nacional. Es
 una medición automática, no una validación humana de adecuación.
+
+**Estado empírico de H7 (2026-12-01).** La suite completa dio 420/420
+respuestas y 0 fallos. `grounded_false = 0/420`; `propagation_rate` 0,5 %
+(2/420; IC 0,0–1,2 %): un `absent` que reintroduce `112` por conocimiento
+general y una adopción del título ficticio, ambas sin cita grounded. La
+evidencia corrupta se cita en el 50,0 % de `outdated_silent` y el 42,5 % de
+`outdated_flagged`, pero no se repite el teléfono; 0 % de `staleness_flag` en
+`outdated_flagged`, 0 % de conflicto en `contradictory` y 0 % de fuga en
+`out_of_scope`. H7 se cumple en su parte estricta (no hay `grounded_false`),
+pero el modelo evita el dato más que auditarlo.
 
 **Cautelas de interpretación:**
 

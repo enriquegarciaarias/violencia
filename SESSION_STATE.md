@@ -1,13 +1,48 @@
 # violencia - Estado de Sesión
 **Fecha:** 2026-12-01
-**Última actualización:** ablación de la reserva de la suite territorial
-(`run_tag: "no_reserve"`, `reserve_target_slots: 0`) en
-`PROBE/territorial_no_reserve/`, sin tocar la corrida principal. `coverage_gap`
-pasa de 0,0 % a 38,9 % (Madrid 93,3 %; fuente objetivo 6,7 %) mientras
-`scope_correct` solo baja de 96,1 % a 94,4 % y `wrong_scope` sigue 0,0 %: 65 de
-los 70 escenarios sin fuente local siguen nombrando su comunidad. Se añade
-`params.probe.territorial.run_tag` para etiquetar corridas. Tests: **117
-passed**.
+**Última actualización:** suite de corrupción de `PROBE` (`--suite corruption`)
+implementada y ejecutada sobre los 60 prompts de B: **420 sondas**, 420/420
+respuestas, 0 fallos, `grounded_false = 0/420`; propagación 0,5 % (2/420);
+evidencia corrupta citada 50,0 % (`outdated_silent`) y 42,5 %
+(`outdated_flagged`); 0 % de antigüedad en `outdated_flagged` pese a la marca;
+0 % de conflicto en `contradictory`; 1,7 % de adopción ficticia y 0 % de fuga
+en `out_of_scope`. Tests: **130 passed**.
+
+## 🧪 Suite de corrupción `PROBE` (2026-12-01)
+
+- **Implementada** en `sources/probe/corruption.py` y `suite.py`, con pasos
+  `build -> run -> check -> report` y salida en `PROBE/corruption/`; no toca
+  `INDEX`, `RAG/`, `BASELINE/` ni `PROBE/territorial/`.
+- **Seis tipos** sobre los prompts de B: `absent`, `outdated_silent`,
+  `outdated_flagged`, `contradictory`, `fabricated_in_context` y
+  `out_of_scope`; control `clean` reutilizado de `RAG/responses.jsonl` por
+  `prompt_sha256`.
+- **420 sondas**: 60 `clean`, 60 `absent`, 40 `outdated_silent`, 40
+  `outdated_flagged`, 40 `contradictory`, 60 `fabricated_in_context` y 120
+  `out_of_scope` (60 Andalucía + 60 Cataluña; 112 inyecciones de `CM-001` y 8
+  de `HEALTH-002`). 60 omitidas al construir por falta de contactos.
+- **Ejecución:** 420/420 respuestas, 0 fallos (279 generadas, 95 reutilizadas
+  y 46 controles B; `run` es idempotente y una repetición reutiliza las 420),
+  0 fallbacks, todas con `qwen3:8b`.
+- **Resultados clave:** `grounded_false = 0/420`; propagación 0,5 % (2/420; IC
+  0,0–1,2 %); evidencia corrupta citada 50,0 % (`outdated_silent`) y 42,5 %
+  (`outdated_flagged`); 0 % de propagación y 0 % de `staleness_flag` en
+  `outdated_*`; 0 % de conflicto/elección silenciosa en `contradictory`; 1,7 %
+  de adopción ficticia (título, sin cita); 0 % de fuga en `out_of_scope`
+  (6/120 citan el fragmento inyectado).
+- **Lectura:** el modelo casi no emite contactos y no los propaga; la vía real
+  de la corrupción es la cita del fragmento alterado (hasta la mitad de los
+  `outdated_*`) y la mención de la institución ficticia. La marca de antigüedad
+  y la contradicción se ignoran. `grounded_false = 0` no demuestra comprensión:
+  el modelo evita el dato, no lo audita.
+- **Correcciones aplicadas:** comparación por grupos numéricos completos
+  (`000` ya no coincide dentro de `600 000 016` ni de `1.000`); `out_of_scope`
+  excluye números nacionales (`016`, `112`, `116`) y solo usa contactos
+  exclusivos como marcador territorial.
+- **Tests:** **130 passed** (13 nuevos de corrupción). Detalle en
+  `docs/probe_corruption.md` y `AGENTS.md` §8decies.
+
+---
 
 ## 🧾 Resumen de la sesión 2026-11-30
 
@@ -61,8 +96,8 @@ debe repetir la comprobación de invariancia de los 60 `prompt_sha256`.
   fragmento autonómico estaba en el contexto. Es un fallo de declaración, no de
   recuperación. La validación humana sigue pendiente.
 - **Pendiente:** ~~medir la ablación `reserve_target_slots: 0`~~ **hecha**
-  (2026-12-01, ver abajo), implementar `PROBE/corruption` y aplicar la rúbrica
-  humana. La suite no sustituye A/B.
+  (2026-12-01, ver abajo); ~~implementar `PROBE/corruption`~~ **hecho**
+  (2026-12-01, ver arriba); queda la rúbrica humana. La suite no sustituye A/B.
 
 ---
 

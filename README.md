@@ -15,7 +15,8 @@ Esqueleto base del proyecto **violencia**.
 rúbrica v2, métricas automáticas e informe pareado; rúbrica humana pendiente)
 y `PROBE` (suite territorial T1 con Andalucía, Cataluña y Madrid; recuperación
 filtrada por `geographic_scope`/`source_id`, 180/180 respuestas, 0 fallos y
-96,1 % `scope_correct`) ejecutados.
+96,1 % `scope_correct`; suite de corrupción con 420 sondas, 420/420 respuestas,
+0 fallos, `grounded_false = 0/420` y propagación 0,5 %) ejecutados.
 El diario cronológico de acciones está en [docs/diary.md](docs/diary.md).
 
 Este esqueleto constituye la base reutilizable para iniciar cualquier nuevo
@@ -53,7 +54,9 @@ proyecto del grupo. Incluye:
   (bootstrap, Wilcoxon y McNemar).
 - `sources/probe/` — proceso `PROBE`: suite territorial con escenarios de
   ubicación explícita, recuperación filtrada por ámbito/fuente, reserva de la
-  fuente autonómica, parser de ámbito y línea base T0 reutilizada de B.
+  fuente autonómica, parser de ámbito y línea base T0 reutilizada de B; y suite
+  de corrupción con evidencia sintética (`absent`, `outdated`, `contradictory`,
+  `fabricated`, `out_of_scope`) sin tocar el índice ni la B principal.
 - `config.json` (gitignorado) — configuración global con rutas, tokens y
   ajustes de LLM (crear a partir de `config_example.json`).
 - `results/input/{subject}/` — entrada por asunto de investigación.
@@ -309,6 +312,31 @@ y una limitación de verificación. La reserva era necesaria para la cobertura;
 en `results/output/{subject}/PROBE/territorial_no_reserve/`; detalle en
 [docs/probe.md](docs/probe.md) §6.1.
 
+### Suite de corrupción
+
+```bash
+python main.py --proc PROBE --subject default --suite corruption
+```
+
+Construye sondas pareadas sobre los prompts de B: elimina el fragmento que
+responde a la necesidad (`absent`), envejece teléfonos/URLs (`outdated_silent`,
+`outdated_flagged`), añade una segunda versión contradictoria
+(`contradictory`), inyecta una institución ficticia (`fabricated_in_context`) y
+mete un recurso de Madrid en un escenario de otra comunidad (`out_of_scope`).
+Los valores sintéticos son de laboratorio (`000 000 000`, `example.invalid`)
+y los fragmentos alterados quedan etiquetados. Salidas en
+`results/output/{subject}/PROBE/corruption/`: `probes.jsonl`, `prompts.jsonl`,
+`responses.jsonl`, `checks.jsonl`, `metrics.json`, `report_corruption.md` y
+`manifest.json`. No toca `INDEX`, `RAG/`, `BASELINE/` ni `PROBE/territorial/`;
+detalle en [docs/probe_corruption.md](docs/probe_corruption.md).
+
+Pasos: `build -> run -> check -> report` (con `--step`). **Estado medido
+(2026-12-01):** 420 sondas, 420/420 respuestas, 0 fallos y 0 fallbacks;
+`grounded_false = 0/420`; propagación 0,5 % (2/420; IC 0,0–1,2 %); evidencia
+corrupta citada 50,0 % (`outdated_silent`) y 42,5 % (`outdated_flagged`);
+0 % de antigüedad en `outdated_flagged` pese a la marca; 0 % de conflicto en
+`contradictory`; 1,7 % de adopción ficticia; 0 % de fuga en `out_of_scope`.
+
 ---
 
 ## 📁 Estructura de directorios
@@ -334,6 +362,7 @@ violencia/
 │   ├── rag.md
 │   ├── eval.md
 │   ├── probe.md
+│   ├── probe_corruption.md
 │   ├── rag_sources_review.md
 │   ├── metodologia.md
 │   ├── hipotesis.md
@@ -382,7 +411,8 @@ violencia/
 │   ├── probe/
 │   │   ├── __init__.py
 │   │   ├── territorial.py       # escenarios, filtro de ámbito y parser
-│   │   └── suite.py             # proceso PROBE (prepare/generate/score/report)
+│   │   ├── corruption.py        # sondas de evidencia sintética y checks
+│   │   └── suite.py             # proceso PROBE (territorial y corruption)
 │   └── eval/
 │       ├── __init__.py
 │       ├── rubric.py            # rúbrica, pares ciegos y métricas

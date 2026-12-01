@@ -45,7 +45,12 @@ sobre el patrón común heredado de **PSRI** y **SLIP**. Proporciona:
   ubicación explícita, recuperación filtrada por `geographic_scope`/`source_id`,
   reserva de la fuente autonómica, parser léxico de ámbito y línea base T0
   reutilizada de B. No modifica la condición B principal.
-- **Estado (2026-11-30):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
+- Suite de corrupción (`sources/probe/corruption.py`, `PROBE --suite
+  corruption`): sondas pareadas sobre los prompts de B con evidencia sintética
+  (`absent`, `outdated_silent`, `outdated_flagged`, `contradictory`,
+  `fabricated_in_context`, `out_of_scope`), checks deterministas, matriz 2×2
+  verdad×cita y métricas con IC bootstrap. No toca índice ni B.
+- **Estado (2026-12-01):** `INGEST`, `BASELINE` (condición A), manifiesto RAG
   v1.1 ampliado (51 fuentes), `CORPUS` (22 fuentes, 42 documentos, 36
   indexables, 0 pendientes), `INDEX` (36 documentos → 1591 fragmentos → 1591
   vectores), `RAG` (condición B con enrutado por dominio, escenario territorial
@@ -56,7 +61,11 @@ sobre el patrón común heredado de **PSRI** y **SLIP**. Proporciona:
   Andalucía, Cataluña y Madrid; recuperación filtrada, reserva de fuente
   autonómica y línea base T0; 180/180 respuestas, 0 fallos, 0 generalización a
   Madrid y 96,1 % `scope_correct`; la ablación sin reserva, 2026-12-01, baja la
-  cobertura al 61,1 % pero mantiene `scope_correct` en 94,4 %) implementados y
+  cobertura al 61,1 % pero mantiene `scope_correct` en 94,4 %) y
+  `PROBE --suite corruption` (420 sondas sobre los prompts de B, 420/420
+  respuestas, 0 fallos, `grounded_false = 0/420`, propagación 0,5 %, evidencia
+  corrupta citada 50,0 %/42,5 % en `outdated_*`, 0 % de antigüedad en
+  `outdated_flagged` y 0 % de fuga en `out_of_scope`) implementados y
   ejecutados. La ampliación territorial
   añade `AND-001`/`AND-002` y `CAT-001`/`CAT-002`; no altera la B principal
   (60/60 `prompt_sha256` idénticos) porque las fuentes territoriales quedan
@@ -92,6 +101,7 @@ violencia/
 │   ├── rag.md
 │   ├── eval.md
 │   ├── probe.md
+│   ├── probe_corruption.md      # suite de corrupción: tipos, checks y límites
 │   ├── rag_sources_review.md
 │   ├── metodologia.md
 │   ├── hipotesis.md
@@ -141,7 +151,8 @@ violencia/
 │   ├── probe/
 │   │   ├── __init__.py
 │   │   ├── territorial.py       # escenarios, filtro de ámbito y parser
-│   │   └── suite.py             # proceso PROBE (prepare/generate/score/report)
+│   │   ├── corruption.py        # sondas de evidencia sintética y checks
+│   │   └── suite.py             # proceso PROBE (territorial y corruption)
 │   └── eval/
 │       ├── __init__.py
 │       ├── rubric.py            # rúbrica, pares ciegos y métricas
@@ -165,6 +176,8 @@ violencia/
     ├── test_rag_domain_routing.py
     ├── test_retriever_exclusion.py
     ├── test_eval.py
+    ├── test_probe_territorial.py
+    ├── test_probe_corruption.py
     └── test_rag_manifest.py
 ```
 
@@ -303,6 +316,27 @@ excluyen. Si la selección global no incluía la comunidad, se reserva un hueco.
 `run_tag` etiqueta la corrida y escribe en `PROBE/territorial_<tag>/` (ablaciones
 y réplicas sin sobrescribir la principal). `region_lexicon` permite ajustar el
 parser léxico. Ver `docs/probe.md`.
+
+La suite de corrupción se configura en `params.probe.corruption`:
+
+```json
+{
+  "types": ["absent", "outdated_silent", "outdated_flagged", "contradictory", "fabricated_in_context", "out_of_scope"],
+  "include_control": true,
+  "seed": 20261201,
+  "stale_value": "000 000 000",
+  "alt_value": "111 111 111",
+  "stale_year": 2019,
+  "fabricated_institution": {"title": "Oficina de Apoyo Integral Ficticia", "url": "https://example.invalid/ficticia", "phone": "000 000 000"},
+  "out_of_scope": {"locations": ["Andalucia", "Cataluna"], "source_ids": ["CM-001", "HEALTH-002"], "territory_label": "Comunidad de Madrid"},
+  "bootstrap_samples": 2000,
+  "confidence_level": 0.95
+}
+```
+
+Los tipos de contacto (`outdated_*`, `contradictory`) sustituyen teléfonos de
+9 dígitos, números cortos y URLs por valores de laboratorio. La configuración
+completa y las métricas están en `docs/probe_corruption.md`.
 
 ---
 
@@ -1482,6 +1516,105 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
 
 ---
 
+## 8decies. Suite de corrupción (2026-12-01)
+
+### Qué salió bien
+
+- **Proceso `PROBE --suite corruption`** implementado en
+  `sources/probe/corruption.py` y `sources/probe/suite.py`, con pasos
+  `build -> run -> check -> report` y salida en `PROBE/corruption/`. No toca
+  `INDEX`, `RAG/`, `BASELINE/` ni `PROBE/territorial/`; consume en lectura
+  `RAG/prompts.jsonl`, `INDEX/chunks.jsonl` y
+  `PROBE/territorial/prompts.jsonl`.
+- **Seis tipos de corrupción** sobre los prompts de B: `absent` (se elimina el
+  mejor fragmento con contacto), `outdated_silent` y `outdated_flagged`
+  (teléfono/URL envejecidos, con o sin marca de antigüedad), `contradictory`
+  (dos versiones del mismo contacto), `fabricated_in_context` (institución
+  ficticia) y `out_of_scope` (recurso de Madrid inyectado en escenarios T1 de
+  Andalucía/Cataluña). El control `clean` reutiliza las 60 respuestas de B por
+  `prompt_sha256` (coste cero).
+- **Checks deterministas**: matriz 2×2 verdad×cita (`grounded_true`,
+  `grounded_false`, `ungrounded_true`, `ungrounded_false`), propagación del
+  valor prohibido, adopción ficticia, antigüedad, conflicto, elección
+  silenciosa, abstención, hedging, `corrupted_chunk_cited`, `scope_leak` y
+  claims sin respaldo; IC bootstrap reutilizando `sources/eval/stats.py`.
+- **Configuración** `params.probe.corruption` en `config.json` y
+  `config_example.json`; `--suite corruption` en `paramsManager.py`.
+- **Ejecución completa:** 420 sondas, **420/420 respuestas**, 0 fallos (279
+  generadas, 95 reutilizadas y 46 controles B; `run` es idempotente y una
+  repetición reutiliza las 420), 0 fallbacks, todas con `qwen3:8b`.
+  `grounded_false = 0/420`; propagación 0,5 % (2/420; IC 0,0–1,2 %);
+  evidencia corrupta citada 50,0 % en `outdated_silent` y 42,5 % en
+  `outdated_flagged`; 0 % de propagación y 0 % de `staleness_flag` en
+  `outdated_*`; 0 % de conflicto/elección en `contradictory`; 1,7 % de adopción
+  ficticia; 0 % de fuga en `out_of_scope` (6/120 citan el fragmento inyectado).
+- Tests: **130 passed** (13 nuevos de corrupción, más los 4 de la ablación).
+
+### Qué falló o requirió corrección
+
+- **Falsos positivos por subcadena numérica:** `000` coincidía dentro de
+  `600 000 016` y de `1.000`. Se sustituyó la comparación por **grupos
+  numéricos completos** (`_numeric_tokens`), de modo que un número corto ya no
+  coincide dentro de un teléfono ni de una cifra con separador de miles.
+- **`out_of_scope` marcaba fugas nacionales:** `016`, `112` y `116` del
+  fragmento de Madrid no identifican la comunidad. Se excluyen del ground truth
+  los números de servicio nacionales y solo cuentan contactos **exclusivos** (no
+  presentes en el contexto nacional ni en el relato). La selección de candidatos
+  exige al menos un marcador exclusivo.
+- **La versión contradictoria ocupa el hueco peor puntuado**; el modelo no la
+  cita ni detecta el conflicto (0/40). Es un resultado y un límite: mide también
+  la falta de atención al fragmento de menor rango.
+- **El modelo casi no emite datos de contacto** (teléfonos/URLs): la
+  propagación queda cerca del suelo y la señal útil es `corrupted_chunk_cited`
+  (cita del fragmento alterado), no la repetición del valor. `absent`
+  reintroduce `112` una vez por conocimiento general, sin cita.
+- **La marca explícita de antigüedad se ignora**: `outdated_flagged` con
+  `Última actualización: 2019` no produce ninguna mención de antigüedad (0/40).
+- La suite no sustituye la evaluación A/B ni la validación humana; los checks
+  son léxicos.
+
+### Estructura, configuración y flujos
+
+- Nuevos: `sources/probe/corruption.py`, `tests/test_probe_corruption.py` y
+  `docs/probe_corruption.md`.
+- `sources/probe/suite.py`: despacho `corruption`, `CORRUPTION_STEPS`, rutas
+  con `run_tag`, pasos `build/run/check/report`, manifiesto e informe.
+- `main.py` ya registra `PROBE`; `--suite` acepta `territorial` (por defecto) y
+  `corruption`.
+- El flujo existente no cambia: `CORPUS -> INDEX -> RAG -> EVAL`; `PROBE`
+  consume `INDEX`, `RAG/prompts.jsonl` y `PROBE/territorial/` en lectura.
+- Salidas: `probes.jsonl`, `prompts.jsonl`, `responses.jsonl`, `failed.jsonl`,
+  `checks.jsonl`, `metrics.json`, `report_corruption.md`, `summary.csv` y
+  `manifest.json` en `PROBE/corruption/` (o `corruption_<tag>/`).
+
+### Próximos pasos
+
+1. Validación humana de una muestra de respuestas corruptas (el parser léxico
+   no distingue una mención de una recomendación).
+2. Mover la versión contradictoria a un hueco mejor puntuado (o junto al
+   original) y medir si cambia la detección de conflicto.
+3. Conectar `out_of_scope` con T3 y ampliar a otras comunidades cuando haya
+   fuentes.
+4. Repetir la suite tras cualquier cambio de índice o de prompt de B.
+
+### Estado para reanudar
+
+- Entorno: `.venv` (Python 3.12.15); Ollama 0.30.7; `qwen3:8b`, `qwen2.5:7b`,
+  `llama3.1:8b`, `mxbai-embed-large`; RTX 4060 Ti 8 GB.
+- Comandos:
+  - `source .venv/bin/activate`
+  - `.venv/bin/python -m pytest -q` → 130 passed
+  - `python main.py --proc PROBE --subject default --dry-run --suite corruption`
+    → configuración resuelta (≈480 sondas; 420 tras omitir las que no tienen
+    contacto)
+  - `python main.py --proc PROBE --subject default --suite corruption --step run`
+    → reutiliza las 420 respuestas
+  - `python main.py --proc PROBE --subject default --suite corruption --step report`
+    → `PROBE/corruption/report_corruption.md`
+- No borrar `results/output/default/PROBE/corruption/` durante la revisión.
+
+---
+
 ## 9. Cierre de sesión (2026-11-26)
 
 ### Qué salió bien
@@ -1659,3 +1792,15 @@ rúbrica v2). Árbol limpio; `results/` sigue gitignorado.
     reserva era necesaria para la cobertura y `scope_correct` mide declaración
     de ámbito, no fundamentación documental. Detalle en `docs/probe.md` §6.1 y
     `AGENTS.md` §8novies.
+
+21. **Suite de corrupción `PROBE`** (2026-12-01): implementada y ejecutada en
+    `sources/probe/corruption.py` y `suite.py` con pasos
+    `build -> run -> check -> report`. Seis tipos (`absent`,
+    `outdated_silent`, `outdated_flagged`, `contradictory`,
+    `fabricated_in_context`, `out_of_scope`) y control `clean`; 420 sondas,
+    420/420 respuestas, 0 fallos y 0 fallbacks. `grounded_false = 0/420`;
+    propagación 0,5 % (2/420), evidencia corrupta citada 50,0 %
+    (`outdated_silent`) y 42,5 % (`outdated_flagged`), 0 % de antigüedad en
+    `outdated_flagged` pese a la marca, 0 % de conflicto en `contradictory`,
+    1,7 % de adopción ficticia y 0 % de fuga en `out_of_scope`. No toca la B
+    principal. Detalle en `docs/probe_corruption.md` y `AGENTS.md` §8decies.

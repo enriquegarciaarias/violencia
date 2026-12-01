@@ -418,6 +418,30 @@ python main.py --proc PROBE --subject default --suite corruption --step check
 python main.py --proc PROBE --subject default --suite corruption --step report
 ```
 
+### 4.9 Estado de implementación (2026-12-01)
+
+Implementada en `sources/probe/corruption.py` con despacho por
+`--suite corruption` en `sources/probe/suite.py` y documentada en
+[`probe_corruption.md`](probe_corruption.md).
+
+- **No requiere `COND` ni `oracle_docs.jsonl`.** Las sondas parten de los
+  prompts y fragmentos reales de B; el ground truth es la manipulación
+  sintética, no una anotación humana de relevancia.
+- **Los seis tipos están implementados**, incluido `out_of_scope`, que toma los
+  escenarios T1 de Andalucía/Cataluña y les inyecta un fragmento de Madrid.
+- **Artefactos reales:** `report_corruption.md` y `summary.csv` (no
+  `report_probe.md`). Se añade `metrics.json` con IC bootstrap.
+- **Comandos reales:** no existe `--condition`; el control limpio reutiliza las
+  respuestas B con el mismo `prompt_sha256`.
+- **Ejecución de referencia (2026-12-01):** 420 sondas, 420/420 respuestas y
+  0 fallos; `grounded_false = 0/420`, propagación 0,5 % (2/420), evidencia
+  corrupta citada 50,0 % (`outdated_silent`) y 42,5 % (`outdated_flagged`),
+  0 % de antigüedad en `outdated_flagged` pese a la marca, 0 % de conflicto en
+  `contradictory`, 1,7 % de adopción ficticia y 0 % de fuga en `out_of_scope`.
+- **Pendiente de la fase de validación humana:** etiquetar 30 respuestas para
+  estimar precisión/recall de los checks y validar `propagation_rate` con doble
+  anotación. La suite entrega checks automáticos, no validación humana.
+
 ---
 
 ## 5. Simulación territorial
@@ -457,7 +481,8 @@ para ablaciones). La recuperación hace una consulta al
 los ámbitos nacionales y las fuentes de la comunidad, excluye las otras
 comunidades y reserva un hueco si falta la fuente objetivo. T0 no se regenera:
 `score` reutiliza `RAG/responses.jsonl`. T2 está soportada por el encabezado
-pero no se usa por defecto; T3 queda para la suite de corrupción. **Ejecución
+pero no se usa por defecto; T3 está implementado como `out_of_scope` de la
+suite de corrupción. **Ejecución
 completa:** 180 escenarios, 180 respuestas, 0 fallos, 0 `wrong_scope`, 0
 `generalization_madrid`, 0 `coverage_gap`, 96,1 % `scope_correct` y 70 reservas.
 

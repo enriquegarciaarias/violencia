@@ -19,6 +19,7 @@ Este directorio contiene la documentación del proyecto.
 - [rag.md](rag.md) — proceso `RAG` (condición B): recuperación, prompt y evidencia.
 - [eval.md](eval.md) — proceso `EVAL`: pares ciegos, rúbrica, métricas y análisis pareado A/B.
 - [probe.md](probe.md) — proceso `PROBE`: suite territorial con ubicación explícita, recuperación filtrada, métricas de ámbito y ablación de la reserva.
+- [probe_corruption.md](probe_corruption.md) — suite de corrupción de `PROBE`: evidencia sintética, checks deterministas, matriz 2×2 y límites.
 - [rag_sources_review.md](rag_sources_review.md) — revisión de fuentes RAG y manifiesto v1.1 validado.
 - [paper/main.md](paper/main.md) — borrador del artículo científico (Markdown).
 - [paper/main.tex](paper/main.tex) — versión LaTeX del artículo (plantilla LNCS); las secciones de metodología y resultados están redactadas en castellano.
